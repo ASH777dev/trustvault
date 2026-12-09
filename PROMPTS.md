@@ -26,3 +26,9 @@ This log documents how AI tools were used while building TrustVault, where gener
 ## Entry 5 — Designing Non-Destructive Security Tests Against an Append-Only Database
 - **Problem caught when writing automated tests:** Standard integration test suites often run `TRUNCATE` or `DELETE` between test runs. Because TrustVault enforces a PostgreSQL `BEFORE UPDATE OR DELETE` trigger on `audit_logs`, naive test cleanup would either fail or require disabling the very security control being verified.
 - **What I implemented:** Isolated each Jest integration run using random per-run user emails (`tests/security.test.js`) so tests verify real `trg_audit_logs_immutable` rejection and live hash-chain integrity against Neon without mutating historical logs, while adding a separate unit suite (`tests/auditChain.test.js`) to simulate out-of-band tampering (`entry_hash_mismatch` and `prev_hash_mismatch`).
+
+## Entry 6 — Strict CSP Compliance & Safe Client-Side Rendering
+- **Issues prevented while building the TrustVault UI:**
+  1. Using inline `<script>` tags or `onclick="..."` attributes would violate Helmet's strict `script-src 'self'` CSP, and inserting document titles, filenames, or email addresses via `innerHTML` would expose a DOM XSS vector.
+  2. Triggering downloads via raw `<a href="/api/documents/:id/download">` links causes ugly raw JSON error pages if a document is revoked mid-session.
+- **What I implemented:** Built the single-origin UI in `public/app.js` using external event delegation, `document.createElement` + `textContent` for all dynamic values, `fetch`-based download handling that surfaces `403` revocation errors cleanly, and `URL.revokeObjectURL()` cleanup when closing the inline viewer.

@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
@@ -42,6 +43,14 @@ app.get("/health", async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/audit", auditRoutes);
+
+// Serve single-origin frontend assets; never exposes uploaded files (stored in Postgres BYTEA)
+app.use(
+  express.static(path.join(__dirname, "..", "public"), {
+    dotfiles: "ignore",
+    index: "index.html",
+  })
+);
 
 app.use((req, res) => {
   return res.status(404).json({ error: "Route not found" });

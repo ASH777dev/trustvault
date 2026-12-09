@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TrustVault — Secure Document Sharing &amp; Tamper-Evident Audit</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Authentication Screen -->
+    <main id="auth-view" class="auth-shell">
+      <section class="auth-card">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <div>
+            <h1>TrustVault</h1>
+            <p class="muted">Server-enforced access control &amp; SHA-256 audit logs</p>
+          </div>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button id="tab-login" type="button" class="tab-btn active" role="tab" aria-selected="true">
+            Log In
+          </button>
+          <button id="tab-signup" type="button" class="tab-btn" role="tab" aria-selected="false">
+            Create Account
+          </button>
+        </div>
+
+        <div id="auth-error" class="alert-error hidden" role="alert"></div>
+
+        <form id="login-form" class="stack">
+          <label class="field">
+            <span>Email</span>
+            <input id="login-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Log In to Vault</button>
+        </form>
+
+        <form id="signup-form" class="stack hidden">
+          <label class="field">
+            <span>Full Name</span>
+            <input id="signup-name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Alice Sharma" required />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input id="signup-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
+          </label>
+          <label class="field">
+            <span>Password (min 8 characters)</span>
+            <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Create a strong password" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Create Account</button>
+        </form>
+
+        <p class="auth-footnote">
+          Sessions use server-side <code>HttpOnly</code> cookies. Files remain private by default until explicitly shared.
+        </p>
+      </section>
+    </main>
+
+    <!-- Authenticated Workspace -->
+    <div id="app-view" class="app-shell hidden">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand-inline">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-title">TrustVault</span>
+            <span class="pill pill-accent">Server-Enforced</span>
+          </div>
+
+          <div class="user-bar">
+            <div class="user-meta">
+              <strong id="current-user-name"></strong>
+              <span id="current-user-email" class="muted"></span>
+            </div>
+            <span id="current-user-role" class="pill"></span>
+            <button id="logout-btn" type="button" class="btn btn-ghost">Log Out</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container">
+        <nav class="nav-tabs" aria-label="Workspace sections">
+          <button id="nav-mine" type="button" class="nav-tab active">
+            My Documents <span id="badge-mine" class="count-badge">0</span>
+          </button>
+          <button id="nav-shared" type="button" class="nav-tab">
+            Shared With Me <span id="badge-shared" class="count-badge">0</span>
+          </button>
+          <button id="nav-audit" type="button" class="nav-tab">
+            Audit Trail &amp; Chain Integrity
+          </button>
+        </nav>
+
+        <!-- Panel 1: My Documents -->
+        <section id="panel-mine" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Upload Confidential Document</h2>
+                <p class="muted">
+                  Stored privately in PostgreSQL (max 5 MB). Allowed: PDF, TXT, CSV, MD, JSON, PNG, JPEG, WEBP, GIF, DOCX, XLSX.
+                </p>
+              </div>
+            </div>
+            <form id="upload-form" class="upload-grid">
+              <label class="field">
+                <span>Document Title (optional)</span>
+                <input id="upload-title" type="text" maxlength="150" placeholder="e.g., Q4 Acquisition Term Sheet" />
+              </label>
+              <label class="field">
+                <span>Select File</span>
+                <input id="upload-file" type="file" required />
+              </label>
+              <div class="upload-action">
+                <button id="upload-btn" type="submit" class="btn btn-primary">Upload Privately</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Documents You Own</h2>
+                <p class="muted">Only you (or an admin) can share, revoke access, read document logs, or delete these files.</p>
+              </div>
+            </div>
+            <div id="mine-list" class="doc-list"></div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Shared With Me -->
+        <section id="panel-shared" class="panel hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Shared With Me</h2>
+                <p class="muted">
+                  Permissions are re-checked on the server for every view and download. Revoked files fail immediately.
+                </p>
+              </div>
+              <button id="refresh-shared-btn" type="button" class="btn btn-ghost">Refresh</button>
+            </div>
+            <div id="shared-list" class="doc-list"></div>
+          </div>
+        </section>
+
+        <!-- Panel 3: Audit Trail & Integrity -->
+        <section id="panel-audit" class="panel hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Append-Only Audit Trail &amp; SHA-256 Chain Verification</h2>
+                <p class="muted">
+                  Protected by a PostgreSQL <code>BEFORE UPDATE OR DELETE</code> trigger and serialized SHA-256 hash links.
+                </p>
+              </div>
+              <div class="btn-row">
+                <button id="verify-chain-btn" type="button" class="btn btn-primary">Verify SHA-256 Chain</button>
+                <button id="refresh-audit-btn" type="button" class="btn btn-ghost">Refresh Logs</button>
+              </div>
+            </div>
+
+            <div id="chain-banner" class="chain-banner hidden"></div>
+
+            <div class="table-wrap">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Seq</th>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Document</th>
+                    <th>Details</th>
+                    <th>Entry Hash</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal: Inline Document Viewer -->
+    <div id="viewer-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <h3 id="viewer-title">Document Viewer</h3>
+            <p id="viewer-meta" class="muted"></p>
+          </div>
+          <div class="btn-row">
+            <button id="viewer-download-btn" type="button" class="btn btn-primary hidden">Download</button>
+            <button id="viewer-close-btn" type="button" class="btn btn-ghost">Close</button>
+          </div>
+        </div>
+        <div id="viewer-body" class="viewer-body"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Share & Revoke Manager -->
+    <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-doc-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3>Manage Document Access</h3>
+            <p id="share-doc-title" class="muted"></p>
+          </div>
+          <button id="share-close-btn" type="button" class="btn btn-ghost">Close</button>
+        </div>
+
+        <form id="share-form" class="share-form">
+          <input id="share-email" type="email" placeholder="colleague@company.com" required />
+          <select id="share-permission" aria-label="Permission level">
+            <option value="view">View Only</option>
+            <option value="download">View &amp; Download</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Grant / Update</button>
+        </form>
+
+        <div class="divider"></div>
+        <h4 class="subheading">Active Collaborators</h4>
+        <div id="share-list" class="share-list"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Per-Document Audit Trail -->
+    <div id="doc-audit-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="doc-audit-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <h3>Document Audit History</h3>
+            <p id="doc-audit-title" class="muted"></p>
+          </div>
+          <button id="doc-audit-close-btn" type="button" class="btn btn-ghost">Close</button>
+        </div>
+        <div id="doc-audit-body" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
