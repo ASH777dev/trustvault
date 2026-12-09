@@ -1,10 +1,12 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
+const multer = require("multer");
 const { query } = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
-const { requireAuth } = require("./middleware/auth");
-const { verifyAuditChain } = require("./services/auditService");
+const documentRoutes = require("./routes/documentRoutes");
+const auditRoutes = require("./routes/auditRoutes");
+const { MAX_FILE_SIZE_MB } = require("./middleware/upload");
 
 const app = express();
 
@@ -38,22 +40,23 @@ app.get("/health", async (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-
-app.get("/api/audit/verify", requireAuth, async (req, res, next) => {
-  try {
-    res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    const report = await verifyAuditChain();
-    return res.status(200).json(report);
-  } catch (err) {
-    return next(err);
-  }
-});
+app.use("/api/documents", documentRoutes);
+app.use("/api/audit", auditRoutes);
 
 app.use((req, res) => {
   return res.status(404).json({ error: "Route not found" });
 });
 
 app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res
+        .status(413)
+        .json({ error: `File exceeds maximum allowed size of ${MAX_FILE_SIZE_MB} MB` });
+    }
+    return res.status(400).json({ error: err.message });
+  }
+
   const status = err.status || 500;
   if (status >= 500 && process.env.NODE_ENV !== "test") {
     console.error(err);
