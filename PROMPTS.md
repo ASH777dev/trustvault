@@ -32,3 +32,15 @@ This log documents how AI tools were used while building TrustVault, where gener
   1. Using inline `<script>` tags or `onclick="..."` attributes would violate Helmet's strict `script-src 'self'` CSP, and inserting document titles, filenames, or email addresses via `innerHTML` would expose a DOM XSS vector.
   2. Triggering downloads via raw `<a href="/api/documents/:id/download">` links causes ugly raw JSON error pages if a document is revoked mid-session.
 - **What I implemented:** Built the single-origin UI in `public/app.js` using external event delegation, `document.createElement` + `textContent` for all dynamic values, `fetch`-based download handling that surfaces `403` revocation errors cleanly, and `URL.revokeObjectURL()` cleanup when closing the inline viewer.
+
+## Entry 7 — Database TLS Hardening & Verification Edge Cases Caught During Testing
+- **Real issues caught while executing and testing:**
+  1. During Phase 1 migration, `pg` warned that `sslmode=require` paired with `rejectUnauthorized: false` weakens TLS verification, and DNS resolution failed on a mistyped/stale Neon endpoint. Fixed by switching `DATABASE_URL` to `sslmode=verify-full`, updating `src/config/migrate.js` and `src/config/db.js` to avoid overriding TLS verification with `rejectUnauthorized: false`, and verifying DNS resolution against the active Neon host.
+  2. During Phase 5 incognito manual testing, navigating to `/api/documents/ALICE_DOC_ID/download` returned `404 Document not found` because the literal placeholder failed `UUID_REGEX` validation; replacing it with Alice's real UUID confirmed HTTP `403 Forbidden` in Chrome DevTools Network tab along with `Cache-Control: no-store` and an `ACCESS_DENIED` entry in `audit_logs`.
+- **Verification:** Confirmed all 11 Jest/Supertest assertions pass (`npm test`) and verified end-to-end flows live on the deployed Render HTTPS endpoint.
+
+## Entry 8 — Removing Native Browser PDF Download/Print Controls on View-Only Previews
+- **Real bug I caught during manual UI testing:** Even though `GET /api/documents/:id/download` returned `403 Forbidden` for `view`-only users and the TrustVault modal hid its Download button, rendering PDFs inside an `<iframe>` via a `blob:` URL triggered Chrome/Edge's built-in PDF toolbar—which exposed working native Download and Print icons.
+- **Build snag caught while fixing it:** Running `npm install pdfjs-dist@3.11.174` failed on Windows because of its optional native `canvas` dependency.
+- **What I changed:** Vendored the two browser-only files (`pdf.min.js` and `pdf.worker.min.js`) directly into `public/vendor/pdfjs`, added `workerSrc: ["'self'", "blob:"]` to Helmet's CSP in `src/app.js`, rendered PDFs onto HTML5 `<canvas>` pages with custom zoom controls and a diagonal `VIEW ONLY` + viewer-email watermark, and blocked right-click, `Ctrl+S`, `Ctrl+P`, and `@media print` on view-only previews.
+- **Residual boundary:** Because `/view` still streams PDF bytes to the browser for canvas rendering, a user inspecting DevTools Network could still read the payload; stronger DRM would require server-side rasterization into watermarked page images (noted in `THREATS.md`).

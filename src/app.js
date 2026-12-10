@@ -20,6 +20,7 @@ app.use(
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
+        workerSrc: ["'self'", "blob:"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "blob:"],
         frameSrc: ["'self'", "blob:"],
@@ -28,6 +29,7 @@ app.use(
     },
   })
 );
+
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
@@ -43,6 +45,11 @@ app.get("/health", async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/audit", auditRoutes);
+
+app.use(
+  "/vendor/pdfjs",
+  express.static(path.join(__dirname, "..", "node_modules", "pdfjs-dist", "build"))
+);
 
 // Serve single-origin frontend assets; never exposes uploaded files (stored in Postgres BYTEA)
 app.use(

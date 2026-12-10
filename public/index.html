@@ -3,17 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrustVault — Secure Document Sharing &amp; Tamper-Evident Audit</title>
+    <title>TrustVault — Zero-Trust Document Sharing &amp; Tamper-Evident Audit</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <div class="ambient-bg" aria-hidden="true"></div>
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
     <!-- Authentication Screen -->
     <main id="auth-view" class="auth-shell">
       <section class="auth-card">
         <div class="brand">
-          <span class="brand-dot" aria-hidden="true"></span>
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
           <div>
             <h1>TrustVault</h1>
             <p class="muted">Server-enforced access control &amp; SHA-256 audit logs</p>
@@ -33,14 +39,19 @@
 
         <form id="login-form" class="stack">
           <label class="field">
-            <span>Email</span>
+            <span>Work or Personal Email</span>
             <input id="login-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
           </label>
           <label class="field">
             <span>Password</span>
             <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
           </label>
-          <button type="submit" class="btn btn-primary">Log In to Vault</button>
+          <button type="submit" class="btn btn-primary btn-lg">
+            <span>Unlock Vault</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
         </form>
 
         <form id="signup-form" class="stack hidden">
@@ -49,18 +60,23 @@
             <input id="signup-name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Alice Sharma" required />
           </label>
           <label class="field">
-            <span>Email</span>
+            <span>Email Address</span>
             <input id="signup-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
           </label>
           <label class="field">
             <span>Password (min 8 characters)</span>
             <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Create a strong password" required />
           </label>
-          <button type="submit" class="btn btn-primary">Create Account</button>
+          <button type="submit" class="btn btn-primary btn-lg">
+            <span>Create Secure Account</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
         </form>
 
         <p class="auth-footnote">
-          Sessions use server-side <code>HttpOnly</code> cookies. Files remain private by default until explicitly shared.
+          Protected by server-side <code>HttpOnly</code> sessions. Files remain private by default until shared.
         </p>
       </section>
     </main>
@@ -70,9 +86,17 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="brand-inline">
-            <span class="brand-dot" aria-hidden="true"></span>
+            <div class="brand-icon brand-icon-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
             <span class="brand-title">TrustVault</span>
-            <span class="pill pill-accent">Server-Enforced</span>
+            <span class="pill pill-accent">
+              <span class="live-dot" aria-hidden="true"></span>
+              Server-Enforced
+            </span>
           </div>
 
           <div class="user-bar">
@@ -81,7 +105,7 @@
               <span id="current-user-email" class="muted"></span>
             </div>
             <span id="current-user-role" class="pill"></span>
-            <button id="logout-btn" type="button" class="btn btn-ghost">Log Out</button>
+            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Log Out</button>
           </div>
         </div>
       </header>
@@ -89,38 +113,70 @@
       <main class="container">
         <nav class="nav-tabs" aria-label="Workspace sections">
           <button id="nav-mine" type="button" class="nav-tab active">
-            My Documents <span id="badge-mine" class="count-badge">0</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <span>My Documents</span>
+            <span id="badge-mine" class="count-badge">0</span>
           </button>
           <button id="nav-shared" type="button" class="nav-tab">
-            Shared With Me <span id="badge-shared" class="count-badge">0</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Shared With Me</span>
+            <span id="badge-shared" class="count-badge">0</span>
           </button>
           <button id="nav-audit" type="button" class="nav-tab">
-            Audit Trail &amp; Chain Integrity
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+            <span>Audit Trail &amp; Chain Integrity</span>
           </button>
         </nav>
 
         <!-- Panel 1: My Documents -->
         <section id="panel-mine" class="panel">
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header">
               <div>
                 <h2>Upload Confidential Document</h2>
                 <p class="muted">
-                  Stored privately in PostgreSQL (max 5 MB). Allowed: PDF, TXT, CSV, MD, JSON, PNG, JPEG, WEBP, GIF, DOCX, XLSX.
+                  Stored privately in PostgreSQL <code>BYTEA</code> (max 5 MB). Allowed: PDF, TXT, CSV, MD, JSON, PNG, JPEG, WEBP, GIF, DOCX, XLSX.
                 </p>
               </div>
             </div>
-            <form id="upload-form" class="upload-grid">
-              <label class="field">
-                <span>Document Title (optional)</span>
-                <input id="upload-title" type="text" maxlength="150" placeholder="e.g., Q4 Acquisition Term Sheet" />
+            <form id="upload-form" class="upload-layout">
+              <label id="file-dropzone" class="dropzone" for="upload-file">
+                <input id="upload-file" type="file" class="sr-only" required />
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </div>
+                <div class="dropzone-copy">
+                  <strong id="file-chosen-label">Click to select a file or drag &amp; drop here</strong>
+                  <span id="file-chosen-meta" class="muted">Encrypted in transit • Private by default</span>
+                </div>
               </label>
-              <label class="field">
-                <span>Select File</span>
-                <input id="upload-file" type="file" required />
-              </label>
-              <div class="upload-action">
-                <button id="upload-btn" type="submit" class="btn btn-primary">Upload Privately</button>
+
+              <div class="upload-controls">
+                <label class="field">
+                  <span>Document Title (optional)</span>
+                  <input id="upload-title" type="text" maxlength="150" placeholder="e.g., Q4 Acquisition Term Sheet" />
+                </label>
+                <button id="upload-btn" type="submit" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>Upload Privately</span>
+                </button>
               </div>
             </form>
           </div>
@@ -146,7 +202,7 @@
                   Permissions are re-checked on the server for every view and download. Revoked files fail immediately.
                 </p>
               </div>
-              <button id="refresh-shared-btn" type="button" class="btn btn-ghost">Refresh</button>
+              <button id="refresh-shared-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
             </div>
             <div id="shared-list" class="doc-list"></div>
           </div>
@@ -248,6 +304,7 @@
       </div>
     </div>
 
+    <script src="/vendor/pdfjs/pdf.min.js" defer></script>
     <script src="/app.js" defer></script>
   </body>
 </html>

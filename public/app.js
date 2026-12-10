@@ -1,16 +1,18 @@
 (() => {
   "use strict";
 
-  const state = {
-    user: null,
-    mine: [],
-    shared: [],
-    auditLogs: [],
-    activeTab: "mine",
-    activeShareDoc: null,
-    activeViewerBlobUrl: null,
-    activeViewerDoc: null,
-  };
+ const state = {
+  user: null,
+  mine: [],
+  shared: [],
+  auditLogs: [],
+  activeTab: "mine",
+  activeShareDoc: null,
+  activeViewerBlobUrl: null,
+  activeViewerDoc: null,
+  activeViewerCanDownload: true,
+  viewerRenderSeq: 0,
+};
 
   const $ = (id) => document.getElementById(id);
 
@@ -19,6 +21,43 @@
     if (className) node.className = className;
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
+  }
+
+  /* ---- Tactile Click Ripple on All Interactive Buttons & Tabs ---- */
+  document.addEventListener("pointerdown", (e) => {
+    const target = e.target.closest(".btn, .nav-tab, .tab-btn");
+    if (!target || target.disabled) return;
+
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement("span");
+    ripple.className = "click-ripple";
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+
+    target.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 600);
+  });
+
+  function setButtonBusy(btn, busy, busyLabel) {
+    if (!btn) return;
+    if (busy) {
+      if (!btn.dataset.origText) {
+        btn.dataset.origText = btn.textContent.trim();
+      }
+      btn.disabled = true;
+      btn.textContent = "";
+      btn.appendChild(el("span", "btn-spinner"));
+      btn.appendChild(el("span", "", busyLabel || "Working..."));
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.origText) {
+        btn.textContent = btn.dataset.origText;
+        delete btn.dataset.origText;
+      }
+    }
   }
 
   function showToast(message, type = "ok") {
@@ -138,6 +177,44 @@
     }
   }
 
+  /* ---- Dropzone File Selection ---- */
+  function updateDropzoneDisplay(file) {
+    const zone = $("file-dropzone");
+    const label = $("file-chosen-label");
+    const meta = $("file-chosen-meta");
+    if (file) {
+      zone.classList.add("has-file");
+      label.textContent = file.name;
+      meta.textContent = `${file.type || "application/octet-stream"} • ${formatBytes(file.size)} • Ready to encrypt & store`;
+    } else {
+      zone.classList.remove("has-file");
+      label.textContent = "Click to select a file or drag & drop here";
+      meta.textContent = "Encrypted in transit • Private by default";
+    }
+  }
+
+  $("upload-file").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    updateDropzoneDisplay(file || null);
+  });
+
+  const dropzone = $("file-dropzone");
+  dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  });
+  dropzone.addEventListener("dragleave", () => {
+    dropzone.classList.remove("dragover");
+  });
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      $("upload-file").files = e.dataTransfer.files;
+      updateDropzoneDisplay(e.dataTransfer.files[0]);
+    }
+  });
+
   /* ---- Data Loaders & Renderers ---- */
 
   async function loadMine() {
@@ -162,8 +239,9 @@
       return;
     }
 
-    for (const doc of state.mine) {
+    state.mine.forEach((doc, idx) => {
       const row = el("div", "doc-item");
+      row.style.animationDelay = `${Math.min(idx * 40, 280)}ms`;
 
       const info = el("div", "doc-info");
       const titleRow = el("div", "doc-title-row");
@@ -195,7 +273,7 @@
       row.appendChild(info);
       row.appendChild(actions);
       container.appendChild(row);
-    }
+    });
   }
 
   async function loadShared() {
@@ -220,8 +298,9 @@
       return;
     }
 
-    for (const doc of state.shared) {
+    state.shared.forEach((doc, idx) => {
       const row = el("div", "doc-item");
+      row.style.animationDelay = `${Math.min(idx * 40, 280)}ms`;
 
       const info = el("div", "doc-info");
       const titleRow = el("div", "doc-title-row");
@@ -247,14 +326,13 @@
       if (doc.permission === "download") {
         actions.appendChild(makeActionButton("Download", "btn btn-ghost btn-sm", "download", doc.id));
       } else {
-        const locked = el("span", "pill", "download blocked");
-        actions.appendChild(locked);
+        actions.appendChild(el("span", "pill", "download blocked"));
       }
 
       row.appendChild(info);
       row.appendChild(actions);
       container.appendChild(row);
-    }
+    });
   }
 
   async function loadAudit() {
@@ -288,7 +366,9 @@
       actionTd.appendChild(el("span", actionPillClass(row.action), row.action));
       tr.appendChild(actionTd);
 
-      tr.appendChild(el("td", "", row.document_title || (row.document_id ? row.document_id.slice(0, 8) : "—")));
+      tr.appendChild(
+        el("td", "", row.document_title || (row.document_id ? row.document_id.slice(0, 8) : "—"))
+      );
 
       const metaSummary = formatMetadata(row.metadata);
       tr.appendChild(el("td", "mono", metaSummary));
@@ -327,79 +407,186 @@
     }
   }
 
-  async function openDocumentViewer(doc, canDownload) {
-    clearViewerBlob();
-    state.activeViewerDoc = doc;
+  function getPdfJs() {
+  const lib = window.pdfjsLib || window["pdfjs-dist/build/pdf"];
+  if (lib && lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
+    lib.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.js";
+  }
+  return lib || null;
+}
 
-    $("viewer-title").textContent = doc.title;
-    $("viewer-meta").textContent = `${doc.original_filename} • ${doc.mime_type} • ${formatBytes(doc.size_bytes)}`;
-    $("viewer-download-btn").classList.toggle("hidden", !canDownload);
-    $("viewer-body").textContent = "";
-    $("viewer-body").appendChild(el("p", "muted", "Verifying authorization and loading file from PostgreSQL..."));
-    $("viewer-modal").classList.remove("hidden");
+async function renderPdfToCanvases({ arrayBuffer, container, canDownload, renderSeq }) {
+  const pdfjsLib = getPdfJs();
+  if (!pdfjsLib) {
+    throw new Error("Local PDF renderer failed to load. Refresh the page and try again.");
+  }
 
-    try {
-      const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/view`, {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  if (renderSeq !== state.viewerRenderSeq) return;
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        if (res.status === 401) handleSessionExpired();
-        throw new Error(errData.error || `Access refused (HTTP ${res.status})`);
+  let currentScale = 1.25;
+  container.textContent = "";
+
+  const toolbar = el("div", "pdf-toolbar");
+  const leftInfo = el("div", "btn-row");
+  leftInfo.appendChild(el("span", "pill", `${pdf.numPages} page${pdf.numPages === 1 ? "" : "s"}`));
+  if (!canDownload) {
+    leftInfo.appendChild(el("span", "pill pill-warn", "View-Only • Download & Print Disabled"));
+  }
+
+  const controls = el("div", "btn-row");
+  const zoomOutBtn = el("button", "btn btn-ghost btn-sm", "−");
+  zoomOutBtn.type = "button";
+  zoomOutBtn.setAttribute("aria-label", "Zoom out");
+
+  const zoomLabel = el("span", "mono muted", `${Math.round(currentScale * 100)}%`);
+
+  const zoomInBtn = el("button", "btn btn-ghost btn-sm", "+");
+  zoomInBtn.type = "button";
+  zoomInBtn.setAttribute("aria-label", "Zoom in");
+
+  controls.appendChild(zoomOutBtn);
+  controls.appendChild(zoomLabel);
+  controls.appendChild(zoomInBtn);
+  toolbar.appendChild(leftInfo);
+  toolbar.appendChild(controls);
+
+  const stack = el("div", "pdf-canvas-stack");
+  container.appendChild(toolbar);
+  container.appendChild(stack);
+
+  async function drawAllPages() {
+    stack.textContent = "";
+    zoomLabel.textContent = `${Math.round(currentScale * 100)}%`;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+      if (renderSeq !== state.viewerRenderSeq) return;
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: currentScale });
+
+      const wrap = el("div", "pdf-page-wrap");
+      const canvas = document.createElement("canvas");
+      canvas.className = "pdf-page-canvas";
+      canvas.width = Math.floor(viewport.width * dpr);
+      canvas.height = Math.floor(viewport.height * dpr);
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      // Stamp translucent diagonal watermark onto view-only pages
+      if (!canDownload && state.user) {
+        ctx.save();
+        ctx.translate(viewport.width / 2, viewport.height / 2);
+        ctx.rotate(-Math.PI / 6);
+        ctx.fillStyle = "rgba(225, 29, 72, 0.12)";
+        ctx.font = "700 22px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`VIEW ONLY • ${state.user.email}`, 0, -10);
+        ctx.font = "600 13px monospace";
+        ctx.fillText(new Date().toISOString(), 0, 14);
+        ctx.restore();
       }
 
-      const contentType = res.headers.get("content-type") || doc.mime_type || "application/octet-stream";
-      const body = $("viewer-body");
-      body.textContent = "";
-
-      if (
-        contentType.startsWith("text/") ||
-        contentType === "application/json"
-      ) {
-        const text = await res.text();
-        body.appendChild(el("pre", "viewer-text", text));
-      } else if (contentType.startsWith("image/")) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        state.activeViewerBlobUrl = url;
-        const img = el("img", "viewer-img");
-        img.src = url;
-        img.alt = doc.title;
-        body.appendChild(img);
-      } else if (contentType === "application/pdf") {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        state.activeViewerBlobUrl = url;
-        const frame = el("iframe", "viewer-frame");
-        frame.src = url;
-        frame.title = doc.title;
-        body.appendChild(frame);
-      } else {
-        // Office formats (DOCX/XLSX) cannot render natively inline in browsers
-        const notice = el("div", "empty-state");
-        notice.appendChild(
-          el(
-            "p",
-            "",
-            `Inline browser preview is not available for ${contentType}. Server authorization succeeded and the VIEW event was logged.`
-          )
-        );
-        notice.appendChild(
-          el("p", "mono muted", `SHA-256: ${doc.sha256_checksum}`)
-        );
-        body.appendChild(notice);
-      }
-    } catch (err) {
-      $("viewer-body").textContent = "";
-      $("viewer-body").appendChild(el("div", "alert-error", err.message));
-      showToast(err.message, "error");
-      void loadShared();
+      wrap.appendChild(canvas);
+      wrap.appendChild(el("span", "pdf-page-label", `Page ${pageNum} of ${pdf.numPages}`));
+      stack.appendChild(wrap);
     }
   }
 
-  async function downloadDocument(doc) {
+  zoomOutBtn.addEventListener("click", () => {
+    currentScale = Math.max(0.75, Number((currentScale - 0.25).toFixed(2)));
+    void drawAllPages();
+  });
+
+  zoomInBtn.addEventListener("click", () => {
+    currentScale = Math.min(2.25, Number((currentScale + 0.25).toFixed(2)));
+    void drawAllPages();
+  });
+
+  await drawAllPages();
+}
+
+async function openDocumentViewer(doc, canDownload) {
+  clearViewerBlob();
+  state.viewerRenderSeq += 1;
+  const renderSeq = state.viewerRenderSeq;
+  state.activeViewerDoc = doc;
+  state.activeViewerCanDownload = Boolean(canDownload);
+
+  const viewerModal = $("viewer-modal");
+  const viewerBody = $("viewer-body");
+  viewerModal.classList.toggle("view-only-locked", !canDownload);
+  viewerBody.classList.toggle("view-only-locked", !canDownload);
+
+  $("viewer-title").textContent = doc.title;
+  $("viewer-meta").textContent = `${doc.original_filename} • ${doc.mime_type} • ${formatBytes(doc.size_bytes)}`;
+  $("viewer-download-btn").classList.toggle("hidden", !canDownload);
+  viewerBody.textContent = "";
+  viewerBody.appendChild(el("p", "muted", "Verifying authorization and streaming file from PostgreSQL..."));
+  viewerModal.classList.remove("hidden");
+
+  try {
+    const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/view`, {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      if (res.status === 401) handleSessionExpired();
+      throw new Error(errData.error || `Access refused (HTTP ${res.status})`);
+    }
+
+    const contentType = res.headers.get("content-type") || doc.mime_type || "application/octet-stream";
+    viewerBody.textContent = "";
+
+    if (contentType.startsWith("text/") || contentType === "application/json") {
+      const text = await res.text();
+      viewerBody.appendChild(el("pre", "viewer-text", text));
+    } else if (contentType.startsWith("image/")) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      state.activeViewerBlobUrl = url;
+      const img = el("img", "viewer-img");
+      img.src = url;
+      img.alt = doc.title;
+      img.draggable = Boolean(canDownload);
+      viewerBody.appendChild(img);
+    } else if (contentType === "application/pdf") {
+      const arrayBuffer = await res.arrayBuffer();
+      await renderPdfToCanvases({
+        arrayBuffer,
+        container: viewerBody,
+        canDownload: Boolean(canDownload),
+        renderSeq,
+      });
+    } else {
+      const notice = el("div", "empty-state");
+      notice.appendChild(
+        el(
+          "p",
+          "",
+          `Inline browser preview is not available for ${contentType}. Server authorization succeeded and the VIEW event was logged.`
+        )
+      );
+      notice.appendChild(el("p", "mono muted", `SHA-256: ${doc.sha256_checksum}`));
+      viewerBody.appendChild(notice);
+    }
+  } catch (err) {
+    viewerBody.textContent = "";
+    viewerBody.appendChild(el("div", "alert-error", err.message));
+    showToast(err.message, "error");
+    void loadShared();
+  }
+}
+
+  async function downloadDocument(doc, triggerBtn) {
+    setButtonBusy(triggerBtn, true, "Downloading...");
     try {
       const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/download`, {
         credentials: "same-origin",
@@ -425,6 +612,8 @@
     } catch (err) {
       showToast(err.message, "error");
       void loadShared();
+    } finally {
+      setButtonBusy(triggerBtn, false);
     }
   }
 
@@ -515,7 +704,9 @@
   /* ---- Chain Verification ---- */
 
   async function verifyAuditChain() {
+    const btn = $("verify-chain-btn");
     const banner = $("chain-banner");
+    setButtonBusy(btn, true, "Verifying...");
     banner.className = "chain-banner";
     banner.textContent = "Recomputing SHA-256 hash links across all audit_logs entries...";
     banner.classList.remove("hidden");
@@ -532,6 +723,8 @@
     } catch (err) {
       banner.classList.add("chain-invalid");
       banner.textContent = `Verification failed: ${err.message}`;
+    } finally {
+      setButtonBusy(btn, false);
     }
   }
 
@@ -539,9 +732,12 @@
     clearViewerBlob();
     state.activeViewerDoc = null;
     state.activeShareDoc = null;
+    state.viewerRenderSeq += 1;
+    state.activeViewerCanDownload = true;
     $("viewer-modal").classList.add("hidden");
     $("share-modal").classList.add("hidden");
     $("doc-audit-modal").classList.add("hidden");
+    
   }
 
   /* ---- Event Bindings ---- */
@@ -552,6 +748,8 @@
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("auth-error").classList.add("hidden");
+    const submitBtn = e.target.querySelector("button[type='submit']");
+    setButtonBusy(submitBtn, true, "Unlocking...");
     try {
       const data = await apiJson("/api/auth/login", {
         method: "POST",
@@ -566,12 +764,16 @@
       showToast(`Welcome back, ${data.user.name}`);
     } catch (err) {
       showAuthError(err.message);
+    } finally {
+      setButtonBusy(submitBtn, false);
     }
   });
 
   $("signup-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("auth-error").classList.add("hidden");
+    const submitBtn = e.target.querySelector("button[type='submit']");
+    setButtonBusy(submitBtn, true, "Creating...");
     try {
       const data = await apiJson("/api/auth/signup", {
         method: "POST",
@@ -587,6 +789,8 @@
       showToast(`Account created for ${data.user.email}`);
     } catch (err) {
       showAuthError(err.message);
+    } finally {
+      setButtonBusy(submitBtn, false);
     }
   });
 
@@ -621,8 +825,7 @@
     }
 
     const btn = $("upload-btn");
-    btn.disabled = true;
-    btn.textContent = "Uploading...";
+    setButtonBusy(btn, true, "Uploading...");
 
     try {
       const formData = new FormData();
@@ -636,13 +839,13 @@
 
       $("upload-title").value = "";
       fileInput.value = "";
+      updateDropzoneDisplay(null);
       showToast(`Uploaded "${data.document.title}" privately`);
       await loadMine();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Upload Privately";
+      setButtonBusy(btn, false);
     }
   });
 
@@ -656,7 +859,7 @@
     if (action === "view-mine") {
       await openDocumentViewer(doc, true);
     } else if (action === "download") {
-      await downloadDocument(doc);
+      await downloadDocument(doc, btn);
     } else if (action === "manage-share") {
       await openShareModal(doc);
     } else if (action === "doc-audit") {
@@ -666,6 +869,7 @@
         `Delete "${doc.title}"? All active shares will be revoked immediately, while audit history remains preserved.`
       );
       if (!confirmed) return;
+      setButtonBusy(btn, true, "Deleting...");
       try {
         await apiJson(`/api/documents/${encodeURIComponent(doc.id)}`, {
           method: "DELETE",
@@ -674,6 +878,7 @@
         await loadMine();
       } catch (err) {
         showToast(err.message, "error");
+        setButtonBusy(btn, false);
       }
     }
   });
@@ -687,13 +892,15 @@
     if (btn.dataset.action === "view-shared") {
       await openDocumentViewer(doc, doc.permission === "download");
     } else if (btn.dataset.action === "download") {
-      await downloadDocument(doc);
+      await downloadDocument(doc, btn);
     }
   });
 
   $("share-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!state.activeShareDoc) return;
+    const submitBtn = e.target.querySelector("button[type='submit']");
+    setButtonBusy(submitBtn, true, "Saving...");
 
     try {
       const res = await apiJson(
@@ -713,6 +920,8 @@
       await loadMine();
     } catch (err) {
       showToast(err.message, "error");
+    } finally {
+      setButtonBusy(submitBtn, false);
     }
   });
 
@@ -720,6 +929,7 @@
     const btn = e.target.closest("button[data-action='revoke-share']");
     if (!btn || !state.activeShareDoc) return;
     const userId = btn.dataset.userId;
+    setButtonBusy(btn, true, "Revoking...");
 
     try {
       await apiJson(
@@ -731,12 +941,13 @@
       await loadMine();
     } catch (err) {
       showToast(err.message, "error");
+      setButtonBusy(btn, false);
     }
   });
 
-  $("viewer-download-btn").addEventListener("click", () => {
+  $("viewer-download-btn").addEventListener("click", (e) => {
     if (state.activeViewerDoc) {
-      void downloadDocument(state.activeViewerDoc);
+      void downloadDocument(state.activeViewerDoc, e.currentTarget);
     }
   });
 
@@ -753,6 +964,26 @@
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeAllModals();
   });
+
+$("viewer-body").addEventListener("contextmenu", (e) => {
+  if (!state.activeViewerCanDownload) {
+    e.preventDefault();
+    showToast("Download and save actions are disabled for view-only files", "error");
+  }
+});
+
+window.addEventListener("keydown", (e) => {
+  const modalOpen = !$("viewer-modal").classList.contains("hidden");
+  if (
+    modalOpen &&
+    !state.activeViewerCanDownload &&
+    (e.ctrlKey || e.metaKey) &&
+    (e.key.toLowerCase() === "s" || e.key.toLowerCase() === "p")
+  ) {
+    e.preventDefault();
+    showToast("Saving and printing are disabled for view-only files", "error");
+  }
+});
 
   void bootstrapSession();
 })();
