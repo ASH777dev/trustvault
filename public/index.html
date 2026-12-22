@@ -3,137 +3,454 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrustVault — Zero-Trust Document Sharing &amp; Tamper-Evident Audit</title>
+    <title>TrustVault — Zero-Trust Document Custody &amp; Audit Ledger</title>
     <link rel="stylesheet" href="/styles.css" />
+    <script src="/vendor/pdfjs/pdf.min.js" defer></script>
+    <script src="/app.js" defer></script>
   </head>
   <body>
     <div class="ambient-bg" aria-hidden="true"></div>
-    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Authentication Screen -->
-    <main id="auth-view" class="auth-shell">
-      <section class="auth-card">
-        <div class="brand">
-          <div class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-          </div>
-          <div>
-            <h1>TrustVault</h1>
-            <p class="muted">Server-enforced access control &amp; SHA-256 audit logs</p>
+    <!-- ================================================================
+         UNAUTHENTICATED LANDING: HERO + LIVE SECURITY PROOF + AUTH MODAL
+         ================================================================ -->
+    <div id="auth-view">
+      <header class="topbar">
+        <div class="container topbar-inner">
+          <a href="#top" class="brand" aria-label="TrustVault Home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z" />
+                <rect x="9" y="11" width="6" height="5" rx="1" />
+                <path d="M10 11V9a2 2 0 114 0v2" />
+              </svg>
+            </span>
+            <span class="brand-name">TrustVault</span>
+            <span class="brand-tag mono">v2.0 // ZERO-TRUST</span>
+          </a>
+
+          <nav class="nav-links" aria-label="Overview">
+            <a href="#proof">Live Proof</a>
+            <a href="#compare">Why TrustVault</a>
+            <a href="#guarantees">Hard Gates (G1–G5)</a>
+          </nav>
+
+          <div class="topbar-actions">
+            <button type="button" class="btn btn-ghost ripple-btn" data-open-auth="login">
+              Log In
+            </button>
+            <button type="button" class="btn btn-primary ripple-btn" data-open-auth="signup">
+              Create Account
+            </button>
           </div>
         </div>
+      </header>
 
-        <div class="auth-tabs" role="tablist">
-          <button id="tab-login" type="button" class="tab-btn active" role="tab" aria-selected="true">
-            Log In
-          </button>
-          <button id="tab-signup" type="button" class="tab-btn" role="tab" aria-selected="false">
-            Create Account
-          </button>
+      <main id="top">
+        <!-- Hero + Interactive Live Security Proof -->
+        <section class="hero" id="proof">
+          <div class="container hero-grid">
+            <div class="hero-copy">
+              <div class="eyebrow mono">
+                <span class="status-dot" aria-hidden="true"></span>
+                POSTGRESQL BYTEA · IMMEDIATE REVOCATION · SHA-256 AUDIT CHAIN
+              </div>
+
+              <h1 class="hero-title">
+                Share sensitive documents without losing custody.
+              </h1>
+
+              <p class="hero-subtitle">
+                Ordinary cloud links lose control the moment a file is opened. TrustVault keeps every upload private in PostgreSQL <code>BYTEA</code>, enforces server-side view/download gates, stamps view-only PDFs on an HTML5 canvas, and chains every event to an immutable SHA-256 ledger.
+              </p>
+
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-primary btn-lg ripple-btn" data-open-auth="signup">
+                  Launch Your Vault
+                </button>
+                <button type="button" class="btn btn-secondary btn-lg ripple-btn" id="jump-verify-btn">
+                  Run Live Integrity Check
+                </button>
+              </div>
+
+              <ul class="trust-metrics" aria-label="Architectural guarantees">
+                <li>
+                  <span class="metric-value mono">0 ms</span>
+                  <span class="metric-label">Revocation lag (live DB check)</span>
+                </li>
+                <li>
+                  <span class="metric-value mono">SHA-256</span>
+                  <span class="metric-label">Trigger-locked audit chain</span>
+                </li>
+                <li>
+                  <span class="metric-value mono">11 / 11</span>
+                  <span class="metric-label">Automated security tests</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Interactive Proof Console -->
+            <section class="proof-card" aria-label="Interactive Live Security Proof">
+              <div class="proof-header">
+                <div class="proof-title-group">
+                  <span class="mono proof-kicker">LIVE SECURITY PROOF</span>
+                  <span class="badge badge-ok mono" id="global-integrity-badge">CHAIN VERIFIED</span>
+                </div>
+                <div class="proof-tabs" role="tablist" aria-label="Proof modes">
+                  <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="proof-panel-viewer" data-proof-tab="viewer">
+                    Watermarked Viewer
+                  </button>
+                  <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="proof-panel-chain" data-proof-tab="chain">
+                    SHA-256 Chain
+                  </button>
+                  <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="proof-panel-upload" data-proof-tab="upload">
+                    Seal &amp; Upload
+                  </button>
+                </div>
+              </div>
+
+              <!-- Proof Tab 1: Watermarked Viewer -->
+              <div class="proof-panel is-active" id="proof-panel-viewer" role="tabpanel">
+                <div class="viewer-toolbar">
+                  <label class="select-group" for="viewer-persona">
+                    <span class="mono label-xs">ACTIVE VIEWER SESSION</span>
+                    <select id="viewer-persona" class="vault-select mono">
+                      <option value="hr-reviewer@snovasys.com">hr-reviewer@snovasys.com</option>
+                      <option value="bob.colleague@enterprise.io">bob.colleague@enterprise.io</option>
+                      <option value="legal-counsel@partner.org">legal-counsel@partner.org</option>
+                    </select>
+                  </label>
+                  <div class="lock-pills mono">
+                    <span class="lock-pill">403 ON /DOWNLOAD</span>
+                    <span class="lock-pill">NO-STORE CACHE</span>
+                  </div>
+                </div>
+
+                <div class="doc-viewport">
+                  <div class="doc-sheet">
+                    <div class="doc-meta-row mono">
+                      <span>UUID: 9f84c2e1...4d17</span>
+                      <span>PERMISSION: VIEW ONLY</span>
+                    </div>
+                    <h2 class="doc-heading">Q4 Acquisition &amp; Security Dossier</h2>
+                    <p class="doc-line">
+                      Rendered via vendored <code>pdf.js</code> directly onto HTML5 canvas—eliminating native browser download/print toolbars while stamping live viewer identity across every page.
+                    </p>
+                    <div class="doc-bars" aria-hidden="true">
+                      <span class="doc-bar w-90"></span>
+                      <span class="doc-bar w-75"></span>
+                      <span class="doc-bar w-85"></span>
+                      <span class="doc-bar w-60"></span>
+                    </div>
+                    <div class="doc-footer-row mono">
+                      <span>STORAGE: PG BYTEA</span>
+                      <span id="viewer-live-clock">--:--:-- IST</span>
+                    </div>
+                  </div>
+                  <div class="watermark-layer" aria-hidden="true">
+                    <span class="wm-stamp mono" data-wm-stamp>VIEW ONLY</span>
+                    <span class="wm-stamp mono" data-wm-stamp>VIEW ONLY</span>
+                    <span class="wm-stamp mono" data-wm-stamp>VIEW ONLY</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Proof Tab 2: SHA-256 Chain -->
+              <div class="proof-panel" id="proof-panel-chain" role="tabpanel" hidden>
+                <div class="chain-controls">
+                  <p class="panel-hint">
+                    Serialized via <code>pg_advisory_xact_lock</code> and protected by <code>trg_audit_logs_immutable</code>. Tamper with any row to watch verification catch it.
+                  </p>
+                  <div class="chain-actions">
+                    <button type="button" class="btn btn-primary btn-sm ripple-btn" id="demo-verify-chain-btn">
+                      Verify Chain
+                    </button>
+                    <button type="button" class="btn btn-danger-outline btn-sm ripple-btn" id="demo-tamper-chain-btn">
+                      Simulate Tamper
+                    </button>
+                  </div>
+                </div>
+
+                <ol class="ledger-list" id="demo-ledger-list">
+                  <li class="ledger-block" data-block="0" data-state="verified">
+                    <div class="block-head mono">
+                      <span>#001 · UPLOAD (Q4_Dossier.pdf)</span>
+                      <span class="block-status">VERIFIED</span>
+                    </div>
+                    <div class="block-hashes mono">
+                      <span>prev: 0000000000000000</span>
+                      <span>curr: 4a9e1c7b82f031d9</span>
+                    </div>
+                  </li>
+                  <li class="ledger-block" data-block="1" data-state="verified">
+                    <div class="block-head mono">
+                      <span>#002 · SHARE (permission=view)</span>
+                      <span class="block-status">VERIFIED</span>
+                    </div>
+                    <div class="block-hashes mono">
+                      <span>prev: 4a9e1c7b82f031d9</span>
+                      <span id="demo-block-1-hash">curr: 8c31d4a09f22be61</span>
+                    </div>
+                  </li>
+                  <li class="ledger-block" data-block="2" data-state="verified">
+                    <div class="block-head mono">
+                      <span>#003 · ACCESS_DENIED (/download)</span>
+                      <span class="block-status">VERIFIED</span>
+                    </div>
+                    <div class="block-hashes mono">
+                      <span>prev: 8c31d4a09f22be61</span>
+                      <span>curr: e7b204f91c6a5508</span>
+                    </div>
+                  </li>
+                </ol>
+
+                <div class="chain-verdict mono" id="demo-chain-verdict" data-tone="ok">
+                  All 3 audit blocks match canonical SHA-256 digests.
+                </div>
+              </div>
+
+              <!-- Proof Tab 3: Seal & Upload Preview -->
+              <div class="proof-panel" id="proof-panel-upload" role="tabpanel" hidden>
+                <div class="dropzone" id="demo-dropzone" tabindex="0" role="button" aria-label="Simulate sealing a document">
+                  <input type="file" id="demo-file-input" accept=".pdf,.txt,.csv,.md,.json,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.xls,.xlsx" class="sr-only" />
+                  <div class="dropzone-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M12 16V4" />
+                      <path d="M7 9l5-5 5 5" />
+                      <path d="M20 16v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3" />
+                    </svg>
+                  </div>
+                  <p class="dropzone-title">Drop any file or click to simulate the sealing pipeline</p>
+                  <p class="dropzone-sub mono">Max 5 MB · Blocks HTML/SVG XSS · Stored in PG BYTEA</p>
+                </div>
+
+                <div class="seal-pipeline" id="demo-seal-pipeline" data-stage="0">
+                  <div class="stage-track" aria-hidden="true">
+                    <div class="stage-fill"></div>
+                  </div>
+                  <ol class="stage-steps mono">
+                    <li data-step="1">1. MIME &amp; SHA-256</li>
+                    <li data-step="2">2. PG BYTEA Insert</li>
+                    <li data-step="3">3. Audit Chain Seal</li>
+                  </ol>
+                  <div class="seal-receipt mono" id="demo-seal-receipt">
+                    Ready — test a local file or run the sample pipeline below.
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm ripple-btn" id="demo-sample-seal-btn">
+                    Run Sample Seal (Merger_Memo.pdf)
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Why TrustVault Comparison -->
+        <section class="section" id="compare">
+          <div class="container">
+            <div class="section-head">
+              <span class="eyebrow mono">WHY TEAMS USE TRUSTVAULT</span>
+              <h2 class="section-title">Built for custody, not convenience links</h2>
+              <p class="section-desc">
+                See immediately why server-enforced document vaults outperform stateless sharing links and browser-only controls.
+              </p>
+            </div>
+
+            <div class="compare-grid">
+              <article class="compare-card">
+                <header class="compare-card-head">
+                  <h3>Standard Cloud Links</h3>
+                  <span class="badge badge-warn mono">CLIENT-TRUSTED</span>
+                </header>
+                <ul class="compare-list">
+                  <li>Public upload folders or guessable URLs expose files outside auth checks.</li>
+                  <li>Permissions cached inside JWTs remain valid even after revocation.</li>
+                  <li>Browser PDF iframes expose native download and print buttons on view-only files.</li>
+                  <li>Standard database logs can be silently edited or wiped via <code>ON DELETE CASCADE</code>.</li>
+                </ul>
+              </article>
+
+              <article class="compare-card compare-vault">
+                <header class="compare-card-head">
+                  <h3>TrustVault Architecture</h3>
+                  <span class="badge badge-ok mono">SERVER-ENFORCED</span>
+                </header>
+                <ul class="compare-list">
+                  <li>UUIDv4 private records stored in PostgreSQL <code>BYTEA</code>—zero public upload paths.</li>
+                  <li>Opaque <code>HttpOnly</code> sessions + transactional share re-check eliminate revocation TOCTOU races.</li>
+                  <li>Separate <code>/view</code> &amp; <code>/download</code> server guards plus watermarked <code>pdf.js</code> canvas rendering.</li>
+                  <li>Trigger-protected append-only SHA-256 chain survives document soft-deletion.</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Hard Gates Bento -->
+        <section class="section" id="guarantees">
+          <div class="container">
+            <div class="section-head">
+              <span class="eyebrow mono">ARCHITECTURAL HARD GATES</span>
+              <h2 class="section-title">Five verifiable security layers (G1–G5)</h2>
+            </div>
+
+            <div class="bento-grid">
+              <article class="bento-card">
+                <span class="bento-index mono">G1 // PRIVATE BY DEFAULT</span>
+                <h3>PostgreSQL BYTEA Custody</h3>
+                <p>No static <code>/uploads</code> directory exists. Every route enforces <code>requireAuth</code> and <code>authorizeDocument</code> on UUIDv4 IDs.</p>
+              </article>
+
+              <article class="bento-card">
+                <span class="bento-index mono">G2 // ZERO-LAG REVOKE</span>
+                <h3>Immediate Revocation</h3>
+                <p>Zero permissions in cookies or JWTs. Live <code>document_shares</code> re-checks inside ACID reads plus <code>Cache-Control: no-store</code>.</p>
+              </article>
+
+              <article class="bento-card">
+                <span class="bento-index mono">G3 &amp; G4 // LEAST PRIVILEGE</span>
+                <h3>View vs. Download &amp; Owner Gates</h3>
+                <p>View-only collaborators receive <code>403</code> on <code>/download</code>; only owners or admins can share, revoke, audit, or delete.</p>
+              </article>
+
+              <article class="bento-card">
+                <span class="bento-index mono">G5 // TAMPER-EVIDENT</span>
+                <h3>Immutable SHA-256 Chain</h3>
+                <p>PostgreSQL <code>BEFORE UPDATE OR DELETE</code> triggers block mutation while <code>/api/audit/verify</code> recomputes every hash from genesis.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="container footer-inner mono">
+          <span>TrustVault · Server-Enforced Document Custody</span>
+          <span>Express · Neon PostgreSQL · Strict CSP · scrypt Auth</span>
         </div>
+      </footer>
 
-        <div id="auth-error" class="alert-error hidden" role="alert"></div>
+      <!-- Real Auth Modal (Log In & Create Account) -->
+      <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-card modal-auth">
+          <div class="modal-header">
+            <div>
+              <span class="mono proof-kicker">AUTHENTICATED SESSION</span>
+              <h2 id="auth-modal-title">Access TrustVault</h2>
+              <p class="muted">Server-side <code>scrypt</code> verification &amp; <code>HttpOnly</code> session cookies.</p>
+            </div>
+            <button id="auth-modal-close" type="button" class="icon-close" aria-label="Close dialog">&times;</button>
+          </div>
 
-        <form id="login-form" class="stack">
-          <label class="field">
-            <span>Work or Personal Email</span>
-            <input id="login-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
-          </label>
-          <label class="field">
-            <span>Password</span>
-            <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-          </label>
-          <button type="submit" class="btn btn-primary btn-lg">
-            <span>Unlock Vault</span>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 12h14M13 5l7 7-7 7" />
-            </svg>
-          </button>
-        </form>
+          <div class="auth-tabs" role="tablist">
+            <button id="tab-login" type="button" class="tab-btn is-active" role="tab" aria-selected="true">
+              Log In
+            </button>
+            <button id="tab-signup" type="button" class="tab-btn" role="tab" aria-selected="false">
+              Create Account
+            </button>
+          </div>
 
-        <form id="signup-form" class="stack hidden">
-          <label class="field">
-            <span>Full Name</span>
-            <input id="signup-name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Alice Sharma" required />
-          </label>
-          <label class="field">
-            <span>Email Address</span>
-            <input id="signup-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
-          </label>
-          <label class="field">
-            <span>Password (min 8 characters)</span>
-            <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Create a strong password" required />
-          </label>
-          <button type="submit" class="btn btn-primary btn-lg">
-            <span>Create Secure Account</span>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 12h14M13 5l7 7-7 7" />
-            </svg>
-          </button>
-        </form>
+          <div id="auth-error" class="alert-error hidden" role="alert"></div>
 
-        <p class="auth-footnote">
-          Protected by server-side <code>HttpOnly</code> sessions. Files remain private by default until shared.
-        </p>
-      </section>
-    </main>
+          <form id="login-form" class="stack">
+            <label class="field">
+              <span>Work or Personal Email</span>
+              <input id="login-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg ripple-btn">
+              Unlock Vault
+            </button>
+          </form>
 
-    <!-- Authenticated Workspace -->
+          <form id="signup-form" class="stack hidden">
+            <label class="field">
+              <span>Full Name</span>
+              <input id="signup-name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Alice Sharma" required />
+            </label>
+            <label class="field">
+              <span>Email Address</span>
+              <input id="signup-email" type="email" autocomplete="email" placeholder="alice@company.com" required />
+            </label>
+            <label class="field">
+              <span>Password (min 8 characters)</span>
+              <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Create a strong passphrase" required />
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg ripple-btn">
+              Create Secure Account
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         AUTHENTICATED WORKSPACE (LIVE EXPRESS + NEON POSTGRESQL)
+         ================================================================ -->
     <div id="app-view" class="app-shell hidden">
       <header class="topbar">
-        <div class="topbar-inner">
-          <div class="brand-inline">
-            <div class="brand-icon brand-icon-sm" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <div class="container topbar-inner">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z" />
                 <path d="M9 12l2 2 4-4" />
               </svg>
-            </div>
-            <span class="brand-title">TrustVault</span>
-            <span class="pill pill-accent">
-              <span class="live-dot" aria-hidden="true"></span>
-              Server-Enforced
+            </span>
+            <span class="brand-name">TrustVault</span>
+            <span class="badge badge-ok mono">
+              <span class="status-dot status-dot-sm" aria-hidden="true"></span>
+              SERVER-ENFORCED
             </span>
           </div>
 
           <div class="user-bar">
             <div class="user-meta">
               <strong id="current-user-name"></strong>
-              <span id="current-user-email" class="muted"></span>
+              <span id="current-user-email" class="muted mono"></span>
             </div>
-            <span id="current-user-role" class="pill"></span>
-            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Log Out</button>
+            <span id="current-user-role" class="pill mono"></span>
+            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Log Out</button>
           </div>
         </div>
       </header>
 
-      <main class="container">
+      <main class="container workspace-main">
+        <!-- Live Workspace Security Ribbon -->
+        <section class="kpi-ribbon" aria-label="Vault telemetry">
+          <div class="kpi-tile">
+            <span class="kpi-label mono">OWNED CUSTODY</span>
+            <strong class="kpi-value mono" id="kpi-owned-count">0</strong>
+            <span class="kpi-sub">Private PostgreSQL BYTEA blobs</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label mono">SHARED WITH ME</span>
+            <strong class="kpi-value mono" id="kpi-shared-count">0</strong>
+            <span class="kpi-sub">Live-checked on every request</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label mono">AUDIT CHAIN STATUS</span>
+            <strong class="kpi-value mono" id="kpi-chain-status">UNVERIFIED</strong>
+            <span class="kpi-sub">Run SHA-256 verification in Audit tab</span>
+          </div>
+        </section>
+
+        <!-- Workspace Navigation -->
         <nav class="nav-tabs" aria-label="Workspace sections">
-          <button id="nav-mine" type="button" class="nav-tab active">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
+          <button id="nav-mine" type="button" class="nav-tab is-active ripple-btn">
             <span>My Documents</span>
-            <span id="badge-mine" class="count-badge">0</span>
+            <span id="badge-mine" class="count-badge mono">0</span>
           </button>
-          <button id="nav-shared" type="button" class="nav-tab">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
+          <button id="nav-shared" type="button" class="nav-tab ripple-btn">
             <span>Shared With Me</span>
-            <span id="badge-shared" class="count-badge">0</span>
+            <span id="badge-shared" class="count-badge mono">0</span>
           </button>
-          <button id="nav-audit" type="button" class="nav-tab">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-            </svg>
+          <button id="nav-audit" type="button" class="nav-tab ripple-btn">
             <span>Audit Trail &amp; Chain Integrity</span>
           </button>
         </nav>
@@ -143,17 +460,19 @@
           <div class="card card-elevated">
             <div class="card-header">
               <div>
-                <h2>Upload Confidential Document</h2>
+                <h2>Seal &amp; Upload Confidential Document</h2>
                 <p class="muted">
-                  Stored privately in PostgreSQL <code>BYTEA</code> (max 5 MB). Allowed: PDF, TXT, CSV, MD, JSON, PNG, JPEG, WEBP, GIF, DOCX, XLSX.
+                  Stored privately in PostgreSQL <code>BYTEA</code> (max 5 MB). Allowed: PDF, TXT, CSV, MD, JSON, PNG, JPEG, WEBP, GIF, DOC/DOCX, XLS/XLSX.
                 </p>
               </div>
+              <span class="badge badge-ok mono">XSS-BLOCKED ALLOWLIST</span>
             </div>
+
             <form id="upload-form" class="upload-layout">
-              <label id="file-dropzone" class="dropzone" for="upload-file">
+              <label id="file-dropzone" class="dropzone dropzone-inline" for="upload-file">
                 <input id="upload-file" type="file" class="sr-only" required />
                 <div class="dropzone-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" y1="3" x2="12" y2="15" />
@@ -161,7 +480,7 @@
                 </div>
                 <div class="dropzone-copy">
                   <strong id="file-chosen-label">Click to select a file or drag &amp; drop here</strong>
-                  <span id="file-chosen-meta" class="muted">Encrypted in transit • Private by default</span>
+                  <span id="file-chosen-meta" class="muted mono">Private by default · SHA-256 checksummed on ingest</span>
                 </div>
               </label>
 
@@ -170,22 +489,22 @@
                   <span>Document Title (optional)</span>
                   <input id="upload-title" type="text" maxlength="150" placeholder="e.g., Q4 Acquisition Term Sheet" />
                 </label>
-                <button id="upload-btn" type="submit" class="btn btn-primary">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  <span>Upload Privately</span>
+                <button id="upload-btn" type="submit" class="btn btn-primary ripple-btn">
+                  Seal &amp; Upload Privately
                 </button>
               </div>
             </form>
+
+            <div id="upload-stage-bar" class="stage-track upload-track hidden" aria-hidden="true">
+              <div class="stage-fill stage-fill-indeterminate"></div>
+            </div>
           </div>
 
           <div class="card">
             <div class="card-header">
               <div>
                 <h2>Documents You Own</h2>
-                <p class="muted">Only you (or an admin) can share, revoke access, read document logs, or delete these files.</p>
+                <p class="muted">Only you (or an admin) can share, revoke access, inspect audit history, or soft-delete these files.</p>
               </div>
             </div>
             <div id="mine-list" class="doc-list"></div>
@@ -199,10 +518,10 @@
               <div>
                 <h2>Shared With Me</h2>
                 <p class="muted">
-                  Permissions are re-checked on the server for every view and download. Revoked files fail immediately.
+                  Every inline view and download re-checks live <code>document_shares</code> rows inside PostgreSQL. Revoked links fail immediately with <code>403</code>.
                 </p>
               </div>
-              <button id="refresh-shared-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+              <button id="refresh-shared-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Refresh</button>
             </div>
             <div id="shared-list" class="doc-list"></div>
           </div>
@@ -213,18 +532,29 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Append-Only Audit Trail &amp; SHA-256 Chain Verification</h2>
+                <h2>Append-Only Audit Ledger &amp; SHA-256 Verification</h2>
                 <p class="muted">
-                  Protected by a PostgreSQL <code>BEFORE UPDATE OR DELETE</code> trigger and serialized SHA-256 hash links.
+                  Guarded by PostgreSQL trigger <code>trg_audit_logs_immutable</code> and transaction-locked SHA-256 chaining.
                 </p>
               </div>
               <div class="btn-row">
-                <button id="verify-chain-btn" type="button" class="btn btn-primary">Verify SHA-256 Chain</button>
-                <button id="refresh-audit-btn" type="button" class="btn btn-ghost">Refresh Logs</button>
+                <button id="verify-chain-btn" type="button" class="btn btn-primary ripple-btn">Verify SHA-256 Chain</button>
+                <button id="refresh-audit-btn" type="button" class="btn btn-ghost ripple-btn">Refresh Logs</button>
               </div>
             </div>
 
             <div id="chain-banner" class="chain-banner hidden"></div>
+
+            <div id="audit-filter-bar" class="filter-bar" role="group" aria-label="Filter audit actions">
+              <button type="button" class="filter-chip is-active mono" data-audit-filter="ALL">ALL</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="UPLOAD">UPLOAD</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="SHARE">SHARE</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="REVOKE">REVOKE</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="VIEW">VIEW</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="DOWNLOAD">DOWNLOAD</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="DELETE">DELETE</button>
+              <button type="button" class="filter-chip mono" data-audit-filter="ACCESS_DENIED">ACCESS_DENIED</button>
+            </div>
 
             <div class="table-wrap">
               <table class="audit-table">
@@ -252,12 +582,13 @@
       <div class="modal-card modal-wide">
         <div class="modal-header">
           <div>
+            <span class="mono proof-kicker">CONTROLLED VIEWPORT</span>
             <h3 id="viewer-title">Document Viewer</h3>
-            <p id="viewer-meta" class="muted"></p>
+            <p id="viewer-meta" class="muted mono"></p>
           </div>
           <div class="btn-row">
-            <button id="viewer-download-btn" type="button" class="btn btn-primary hidden">Download</button>
-            <button id="viewer-close-btn" type="button" class="btn btn-ghost">Close</button>
+            <button id="viewer-download-btn" type="button" class="btn btn-primary btn-sm ripple-btn hidden">Download</button>
+            <button id="viewer-close-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Close</button>
           </div>
         </div>
         <div id="viewer-body" class="viewer-body"></div>
@@ -269,10 +600,11 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
+            <span class="mono proof-kicker">CUSTODY PERMISSIONS</span>
             <h3>Manage Document Access</h3>
-            <p id="share-doc-title" class="muted"></p>
+            <p id="share-doc-title" class="muted mono"></p>
           </div>
-          <button id="share-close-btn" type="button" class="btn btn-ghost">Close</button>
+          <button id="share-close-btn" type="button" class="icon-close" aria-label="Close share modal">&times;</button>
         </div>
 
         <form id="share-form" class="share-form">
@@ -281,11 +613,11 @@
             <option value="view">View Only</option>
             <option value="download">View &amp; Download</option>
           </select>
-          <button type="submit" class="btn btn-primary">Grant / Update</button>
+          <button type="submit" class="btn btn-primary ripple-btn">Grant / Update</button>
         </form>
 
         <div class="divider"></div>
-        <h4 class="subheading">Active Collaborators</h4>
+        <h4 class="subheading mono">Active Collaborators</h4>
         <div id="share-list" class="share-list"></div>
       </div>
     </div>
@@ -295,16 +627,31 @@
       <div class="modal-card modal-wide">
         <div class="modal-header">
           <div>
+            <span class="mono proof-kicker">APPEND-ONLY RECORD</span>
             <h3>Document Audit History</h3>
-            <p id="doc-audit-title" class="muted"></p>
+            <p id="doc-audit-title" class="muted mono"></p>
           </div>
-          <button id="doc-audit-close-btn" type="button" class="btn btn-ghost">Close</button>
+          <button id="doc-audit-close-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Close</button>
         </div>
         <div id="doc-audit-body" class="table-wrap"></div>
       </div>
     </div>
 
-    <script src="/vendor/pdfjs/pdf.min.js" defer></script>
-    <script src="/app.js" defer></script>
+    <!-- Modal: Custom Delete Confirmation (replaces raw window.confirm) -->
+    <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <div>
+            <span class="mono proof-kicker">DESTRUCTIVE CUSTODY ACTION</span>
+            <h3 id="confirm-title">Soft-Delete Document?</h3>
+          </div>
+        </div>
+        <p id="confirm-message" class="panel-hint"></p>
+        <div class="modal-actions">
+          <button id="confirm-cancel-btn" type="button" class="btn btn-ghost ripple-btn">Cancel</button>
+          <button id="confirm-ok-btn" type="button" class="btn btn-danger ripple-btn">Confirm Delete</button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>
