@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustVault — Zero-Trust Encrypted Document Vault</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN SYSTEM TOKENS (REFINED CRYPTOGRAPHIC VAULT)
+       ========================================================================== */
+    :root {
+      --bg: #070b12;
+      --surface: #0d1320;
+      --surface-elevated: #131c2e;
+      --surface-glass: rgba(13, 19, 32, 0.72);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(125, 211, 252, 0.34);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --silver: #cbd5e1;
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.12);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Ambient midnight radial glow + faint architectural hairline grid */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(56, 189, 248, 0.14), transparent 70%),
+        radial-gradient(ellipse 40% 35% at 88% 15%, rgba(52, 211, 153, 0.06), transparent 65%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      mask-image: radial-gradient(ellipse 95% 85% at 50% 20%, #000 40%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 95% 85% at 50% 20%, #000 40%, transparent 100%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       2. TACTILE CONTROLS, BUTTONS & RIPPLES
+       ========================================================================== */
+    .tactile {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.16s var(--ease-out), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .tactile:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .tactile:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .tactile:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tactile:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .click-ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+      animation: rippleAnim 0.52s var(--ease-out) forwards;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e2e8f0 0%, #bae6fd 100%);
+      color: #070b12;
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.36), inset 0 1px 0 #ffffff;
+    }
+
+    .btn-ghost {
+      background: rgba(19, 28, 46, 0.65);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--surface-elevated);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(251, 113, 133, 0.35);
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: rgba(251, 113, 133, 0.2);
+      border-color: var(--danger);
+    }
+
+    .btn-ok-soft {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(148, 163, 184, 0.3);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseLive {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: pulseLive 2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .pulse-dot.danger {
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+    }
+
+    /* ==========================================================================
+       3. STICKY FROSTED TOP NAVIGATION BAR
+       ========================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 68px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(13, 19, 32, 0.9));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.16);
+    }
+
+    .ledger-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: var(--ok-soft);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: var(--ok);
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .ledger-badge.tampered {
+      background: var(--danger-soft);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: var(--danger);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       4. ASYMMETRIC SPLIT HERO
+       ========================================================================== */
+    .hero {
+      padding: 56px 0 72px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      margin: 0 0 18px;
+      font-size: clamp(2.15rem, 4.2vw, 3.25rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      color: #f8fafc;
+    }
+
+    .hero-title span {
+      background: linear-gradient(95deg, #f8fafc 20%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      margin: 0 0 28px;
+      font-size: 1.02rem;
+      color: var(--muted);
+      max-width: 540px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+
+    .trust-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .trust-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .trust-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--silver);
+    }
+
+    .trust-desc {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       5. RIGHT COLUMN: INTERACTIVE "LIVE SECURITY PROOF" CONSOLE
+       ========================================================================== */
+    .proof-console {
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .proof-console.highlight-ring {
+      box-shadow: 0 0 0 2px var(--accent), 0 24px 60px rgba(56, 189, 248, 0.25);
+    }
+
+    .console-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 18, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .console-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .console-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .console-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.28);
+    }
+
+    .console-title {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Sliding Pill Tab Bar */
+    .tab-bar {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(7, 11, 18, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+    }
+
+    .tab-indicator {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 3);
+      height: calc(100% - 8px);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      transition: transform 0.28s var(--ease-out);
+      pointer-events: none;
+    }
+
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+    }
+
+    .console-body {
+      padding: 18px;
+      min-height: 365px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: panelFade 0.22s var(--ease-out);
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tab 1: Watermarked Viewer */
+    .viewer-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .doc-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--silver);
+    }
+
+    .viewer-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pdf-stage {
+      position: relative;
+      background: #090e18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      overflow: hidden;
+      min-height: 235px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .pdf-sheet {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 6px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      transition: transform 0.28s var(--ease-out);
+      transform-origin: top center;
+    }
+
+    .pdf-sheet.zoomed {
+      transform: scale(1.1);
+    }
+
+    .pdf-sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      font-size: 0.68rem;
+      color: #475569;
+    }
+
+    .pdf-sheet h4 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .pdf-sheet p {
+      margin: 0 0 8px;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: #334155;
+    }
+
+    .pdf-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pdf-bar-card {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 6px 8px;
+    }
+
+    .pdf-bar-card span {
+      display: block;
+      font-size: 0.6rem;
+      color: #64748b;
+    }
+
+    .pdf-bar-card strong {
+      font-size: 0.78rem;
+      color: #0f172a;
+    }
+
+    /* Dynamic Diagonal Watermark Overlay */
+    .watermark-layer {
+      position: absolute;
+      inset: -30%;
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px 18px;
+      align-content: center;
+      justify-items: center;
+      transform: rotate(-24deg);
+      z-index: 2;
+    }
+
+    .watermark-stamp {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: rgba(15, 23, 42, 0.24);
+      text-align: center;
+      line-height: 1.3;
+      white-space: nowrap;
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+
+    .shield-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .shield-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(19, 28, 46, 0.9);
+      border: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--silver);
+    }
+
+    .shield-chip svg {
+      color: var(--ok);
+    }
+
+    /* Tab 2: SHA-256 Chain */
+    .chain-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chain-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .chain-status-pill.tampered {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    .chain-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chain-block {
+      background: rgba(7, 11, 18, 0.75);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .chain-block.verified-flash {
+      border-color: var(--ok);
+      background: rgba(52, 211, 153, 0.08);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.16);
+    }
+
+    .chain-block.tampered-block {
+      border-color: var(--danger);
+      background: rgba(251, 113, 133, 0.09);
+      box-shadow: 0 0 18px rgba(251, 113, 133, 0.16);
+    }
+
+    .block-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 0.74rem;
+    }
+
+    .block-id {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .block-payload {
+      font-size: 0.73rem;
+      color: var(--silver);
+      margin-bottom: 6px;
+    }
+
+    .block-hashes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 0.67rem;
+      color: var(--muted);
+    }
+
+    .hash-mismatch {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    /* Tab 3: Seal & Upload */
+    .dropzone {
+      border: 1.5px dashed rgba(125, 211, 252, 0.35);
+      border-radius: var(--radius-lg);
+      background: rgba(7, 11, 18, 0.6);
+      padding: 28px 18px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pipeline-steps {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pipe-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--muted);
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .pipe-step.active {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .pipe-step.done {
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--ok);
+    }
+
+    .digest-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      font-size: 0.68rem;
+      color: var(--ok);
+      word-break: break-all;
+      display: none;
+    }
+
+    .digest-box.visible {
+      display: block;
+    }
+
+    /* ==========================================================================
+       6. COMPARISON SECTION ("WHY USERS RECOMMEND TRUSTVAULT")
+       ========================================================================== */
+    .section {
+      padding: 72px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-eyebrow {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: clamp(1.65rem, 3vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .section-lead {
+      margin: 0 0 36px;
+      color: var(--muted);
+      max-width: 620px;
+      font-size: 0.98rem;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+    }
+
+    .compare-card.vault-card {
+      background: linear-gradient(180deg, rgba(19, 28, 46, 0.9) 0%, rgba(13, 19, 32, 0.95) 100%);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card);
+    }
+
+    .compare-card h3 {
+      margin: 0 0 18px;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .compare-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compare-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--silver);
+    }
+
+    .compare-card:not(.vault-card) .compare-list li {
+      color: var(--muted);
+    }
+
+    .icon-bad {
+      color: var(--danger);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .icon-good {
+      color: var(--ok);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* ==========================================================================
+       7. PRECISION BENTO GRID ("FOUR GUARANTEES, ZERO GUESSWORK")
+       ========================================================================== */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.2s var(--ease-out);
+    }
+
+    .bento-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .bento-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .bento-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .bento-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .spec-pill {
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(7, 11, 18, 0.85);
+      border: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--silver);
+    }
+
+    /* ==========================================================================
+       8. MODAL: VAULT ACCESS & WORKSPACE PREVIEW
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 7, 13, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      animation: modalPop 0.22s var(--ease-out);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 12px 22px 0;
+    }
+
+    .modal-tab-btn {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 18, 0.6);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-tab-btn.active {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 20px 22px 24px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--silver);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+    }
+
+    .form-error {
+      display: none;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--danger);
+      font-size: 0.78rem;
+      margin-bottom: 14px;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .workspace-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .ws-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 11, 18, 0.75);
+      border: 1px solid var(--border);
+    }
+
+    .ws-meta {
+      min-width: 0;
+    }
+
+    .ws-name {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ws-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .status-tag {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .status-tag.active {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .status-tag.revoked {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* ==========================================================================
+       9. FOOTER & TOAST STACK
+       ========================================================================== */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 340px;
+      width: calc(100vw - 40px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: rgba(19, 28, 46, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      color: var(--text);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.24s var(--ease-out);
+    }
+
+    .toast.danger {
+      border-color: rgba(251, 113, 133, 0.5);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ==========================================================================
+       10. RESPONSIVE BREAKPOINTS & REDUCED MOTION
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+      .nav-links {
+        display: none;
+      }
+      .compare-grid,
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 0 16px;
+      }
+      .ledger-badge {
+        display: none;
+      }
+      .trust-strip {
+        grid-template-columns: 1fr;
+      }
+      .nav-actions .btn-ghost {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       1. STICKY FROSTED TOP NAVIGATION BAR
+       ======================================================================== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="brand-group">
+        <a href="#overview" class="brand-link">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <rect x="9" y="10" width="6" height="5" rx="1"/>
+              <path d="M10 10V8a2 2 0 1 1 4 0v2"/>
+            </svg>
+          </span>
+          <span>TrustVault</span>
+        </a>
+        <span id="nav-ledger-badge" class="ledger-badge mono">
+          <span id="nav-ledger-dot" class="pulse-dot"></span>
+          <span id="nav-ledger-text">SHA-256 LEDGER: INTACT</span>
+        </span>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#overview">Overview</a>
+        <a href="#live-proof">Live Proof</a>
+        <a href="#why-trustvault">Why TrustVault</a>
+        <a href="#architecture">Architecture</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-verify-btn" type="button" class="btn btn-ghost btn-sm tactile">Verify Ledger</button>
+        <button id="nav-open-vault-btn" type="button" class="btn btn-primary btn-sm tactile">Open Vault</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         2. ASYMMETRIC SPLIT HERO
+         ====================================================================== -->
+    <section id="overview" class="hero">
+      <div class="container hero-grid">
+        <!-- Left Column -->
+        <div>
+          <div class="hero-pill mono">ZERO-TRUST DOCUMENT VAULT · STRICT CSP · TAMPER-EVIDENT</div>
+          <h1 class="hero-title">
+            Share confidential files without <span>losing control after the click.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Standard cloud links go blind the moment someone hits download. TrustVault renders every document inside a watermarked canvas with viewer identity baked in, seals every view into a SHA-256 hash chain, and revokes access in one click.
+          </p>
+
+          <div class="hero-ctas">
+            <button id="hero-launch-btn" type="button" class="btn btn-primary tactile">
+              <span>Launch Secure Vault</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"/>
+              </svg>
+            </button>
+            <button id="hero-inspect-btn" type="button" class="btn btn-ghost tactile">
+              <span>Inspect Live Proof</span>
+            </button>
+          </div>
+
+          <div class="trust-strip">
+            <div class="trust-item">
+              <span class="trust-label mono">Canvas-Only PDFs</span>
+              <span class="trust-desc">Zero raw download or print-toolbar leaks.</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-label mono">SHA-256 Linked Log</span>
+              <span class="trust-desc">Math-verified tamper detection on every event.</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-label mono">Strict CSP + RBAC</span>
+              <span class="trust-desc">Instant session &amp; link revocation mid-view.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive "Live Security Proof" Lookup Console -->
+        <div id="live-proof" class="proof-console" aria-label="Live Security Proof Console">
+          <div class="console-header">
+            <div class="console-top-row">
+              <div class="console-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="console-title mono">LIVE SECURITY PROOF · INTERACTIVE</span>
+            </div>
+
+            <div class="tab-bar" role="tablist" aria-label="Security proof modes">
+              <div id="tab-indicator" class="tab-indicator" aria-hidden="true"></div>
+              <button type="button" role="tab" aria-selected="true" data-tab="viewer" class="tab-btn active">Watermarked Viewer</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="chain" class="tab-btn">SHA-256 Chain</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="upload" class="tab-btn">Seal &amp; Upload</button>
+            </div>
+          </div>
+
+          <div class="console-body">
+            <!-- TAB 1: WATERMARKED VIEWER -->
+            <div id="panel-viewer" class="tab-panel active" role="tabpanel">
+              <div class="viewer-toolbar">
+                <span class="doc-name mono">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                  Q4_Board_Security_Brief.pdf
+                </span>
+                <div class="viewer-controls">
+                  <button id="switch-viewer-btn" type="button" class="btn btn-ghost btn-sm tactile">Switch Viewer</button>
+                  <button id="zoom-toggle-btn" type="button" class="btn btn-ghost btn-sm tactile mono">100%</button>
+                </div>
+              </div>
+
+              <div class="pdf-stage">
+                <div id="pdf-sheet" class="pdf-sheet">
+                  <div class="pdf-sheet-head mono">
+                    <span>CONFIDENTIAL // BOARD BRIEF</span>
+                    <span>PAGE 1 OF 4</span>
+                  </div>
+                  <h4>Q4 Zero-Trust Infrastructure &amp; Audit Summary</h4>
+                  <p>All external investor and legal briefings are restricted to isolated canvas sessions. Raw PDF byte streams are never exposed to browser download handlers.</p>
+                  <div class="pdf-bars">
+                    <div class="pdf-bar-card">
+                      <span>AUDIT INTEGRITY</span>
+                      <strong class="mono">100.0%</strong>
+                    </div>
+                    <div class="pdf-bar-card">
+                      <span>RAW LEAKS</span>
+                      <strong class="mono">0 EVENTS</strong>
+                    </div>
+                    <div class="pdf-bar-card">
+                      <span>CSP MODE</span>
+                      <strong class="mono">STRICT</strong>
+                    </div>
+                  </div>
+                </div>
+                <div id="watermark-layer" class="watermark-layer" aria-hidden="true"></div>
+              </div>
+
+              <div class="shield-chips mono">
+                <span class="shield-chip">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  Raw Download Blocked
+                </span>
+                <span class="shield-chip">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  Print Shielded
+                </span>
+                <span class="shield-chip">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  Session Bound
+                </span>
+              </div>
+            </div>
+
+            <!-- TAB 2: SHA-256 CHAIN -->
+            <div id="panel-chain" class="tab-panel" role="tabpanel">
+              <div class="chain-header">
+                <span id="chain-status-pill" class="chain-status-pill mono">CHAIN VERIFIED · 3 BLOCKS</span>
+                <div class="viewer-controls">
+                  <button id="verify-chain-btn" type="button" class="btn btn-ok-soft btn-sm tactile">Verify Chain</button>
+                  <button id="tamper-toggle-btn" type="button" class="btn btn-danger-soft btn-sm tactile">Simulate Tamper</button>
+                </div>
+              </div>
+
+              <div id="chain-list" class="chain-list"></div>
+            </div>
+
+            <!-- TAB 3: SEAL & UPLOAD -->
+            <div id="panel-upload" class="tab-panel" role="tabpanel">
+              <div id="upload-dropzone" class="dropzone tactile" tabindex="0" role="button" aria-label="Click or drop a file to simulate sealing">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 4px;">Drop a PDF or click to simulate sealing</div>
+                <div style="font-size: 0.76rem; color: var(--muted);">Computes SHA-256 digest &amp; binds dynamic watermark policy</div>
+              </div>
+
+              <div class="pipeline-steps mono">
+                <div id="pipe-1" class="pipe-step"><span>1. Computing SHA-256 Digest</span><span id="pipe-1-st">IDLE</span></div>
+                <div id="pipe-2" class="pipe-step"><span>2. Binding Watermark Policy</span><span id="pipe-2-st">IDLE</span></div>
+                <div id="pipe-3" class="pipe-step"><span>3. Committing to Neon Postgres</span><span id="pipe-3-st">IDLE</span></div>
+              </div>
+
+              <div id="digest-box" class="digest-box mono"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. WHY USERS RECOMMEND TRUSTVAULT (COMPARISON)
+         ====================================================================== -->
+    <section id="why-trustvault" class="section">
+      <div class="container">
+        <div class="section-eyebrow mono">WHY TEAMS SWITCH</div>
+        <h2 class="section-title">Why Users Recommend TrustVault</h2>
+        <p class="section-lead">
+          File-sharing links were built for convenience, not accountability. Here is what changes when every view is cryptographically bound.
+        </p>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <h3>
+              <span>Standard Cloud Drive Links</span>
+              <span class="mono" style="font-size: 0.72rem; color: var(--danger);">BLIND AFTER DOWNLOAD</span>
+            </h3>
+            <ul class="compare-list">
+              <li>
+                <svg class="icon-bad" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <span>Raw PDFs are downloaded and forwarded with zero traceability.</span>
+              </li>
+              <li>
+                <svg class="icon-bad" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <span>Activity logs are mutable database rows that can be silently altered.</span>
+              </li>
+              <li>
+                <svg class="icon-bad" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <span>Revoking a link cannot stop someone who already saved a local copy.</span>
+              </li>
+              <li>
+                <svg class="icon-bad" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <span>Third-party scripts and browser PDF toolbars expose raw blobs.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="compare-card vault-card">
+            <h3>
+              <span>TrustVault Cryptographic Vault</span>
+              <span class="mono" style="font-size: 0.72rem; color: var(--ok);">ZERO-TRUST CONTROL</span>
+            </h3>
+            <ul class="compare-list">
+              <li>
+                <svg class="icon-good" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Identity-watermarked canvas renders viewer email, timestamp &amp; session ID.</span>
+              </li>
+              <li>
+                <svg class="icon-good" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Immutable SHA-256 hash chain detects any single-bit tampering instantly.</span>
+              </li>
+              <li>
+                <svg class="icon-good" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>One-click server-enforced revocation terminates access mid-session.</span>
+              </li>
+              <li>
+                <svg class="icon-good" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Strict CSP isolation with vendored pdf.js and zero external CDN scripts.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. FOUR GUARANTEES, ZERO GUESSWORK (PRECISION BENTO GRID)
+         ====================================================================== -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-eyebrow mono">SECURITY ARCHITECTURE</div>
+        <h2 class="section-title">Four Guarantees, Zero Guesswork</h2>
+        <p class="section-lead">
+          Every layer of TrustVault is engineered to be verifiable—not just promised in a privacy policy.
+        </p>
+
+        <div class="bento-grid">
+          <article class="bento-card">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  <path d="M9 9h6v6H9z"/>
+                </svg>
+              </div>
+              <h3>Vendored pdf.js Canvas Isolation</h3>
+              <p>Documents render pixel-by-pixel inside a controlled HTML5 canvas with zero external scripts and no native browser download or print toolbar exposure.</p>
+            </div>
+            <div class="spec-pills mono">
+              <span class="spec-pill">Vendored pdf.js</span>
+              <span class="spec-pill">No-Store Headers</span>
+              <span class="spec-pill">Dynamic Watermark</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+              </div>
+              <h3>SHA-256 Hash-Chained Audit Ledger</h3>
+              <p>Every upload, view, and revocation is cryptographically linked to the previous record in PostgreSQL, making silent tampering mathematically impossible.</p>
+            </div>
+            <div class="spec-pills mono">
+              <span class="spec-pill">SHA-256 Chaining</span>
+              <span class="spec-pill">Neon PostgreSQL</span>
+              <span class="spec-pill">Append-Only Trigger</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                </svg>
+              </div>
+              <h3>Instant Revocation &amp; Scoped Access</h3>
+              <p>Kill active share links mid-session without rotating files or re-uploading. Server-side session validation enforces revocations on the very next frame.</p>
+            </div>
+            <div class="spec-pills mono">
+              <span class="spec-pill">Server-Side RBAC</span>
+              <span class="spec-pill">1-Click Revoke</span>
+              <span class="spec-pill">Scoped Sessions</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+              </div>
+              <h3>Hardened Strict CSP Architecture</h3>
+              <p>Zero inline scripts, zero third-party CDNs, HttpOnly secure cookies, and automated security regression tests ensure defense-in-depth from day one.</p>
+            </div>
+            <div class="spec-pills mono">
+              <span class="spec-pill">script-src 'self'</span>
+              <span class="spec-pill">HttpOnly Scrypt</span>
+              <span class="spec-pill">11/11 Tests Passing</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner mono">
+      <span>TrustVault · Zero-Trust Document Vault</span>
+      <span>Strict CSP · SHA-256 Tamper-Evident Ledger</span>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       5. INTERACTIVE "VAULT ACCESS & WORKSPACE PREVIEW" MODAL
+       ======================================================================== -->
+  <div id="vault-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vault-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="vault-modal-title">TrustVault Access</h3>
+        <button id="modal-close-btn" type="button" class="btn btn-ghost btn-sm tactile mono" aria-label="Close modal">ESC</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button id="mtab-signin" type="button" role="tab" aria-selected="true" class="modal-tab-btn active">Sign In to Vault</button>
+        <button id="mtab-workspace" type="button" role="tab" aria-selected="false" class="modal-tab-btn">Workspace Preview</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Sign In Form -->
+        <div id="mpanel-signin">
+          <form id="vault-login-form" novalidate>
+            <div id="login-error" class="form-error mono"></div>
+            <div class="form-group">
+              <label for="login-email">Work Email</label>
+              <input id="login-email" type="email" class="form-input" placeholder="auditor@company.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label for="login-password">Vault Passphrase</label>
+              <input id="login-password" type="password" class="form-input" placeholder="••••••••••••" autocomplete="current-password" />
+            </div>
+            <button id="login-submit-btn" type="submit" class="btn btn-primary tactile" style="width: 100%;">
+              <span>Authenticate &amp; Open Vault</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Workspace Preview -->
+        <div id="mpanel-workspace" style="display: none;">
+          <div id="workspace-list" class="workspace-list"></div>
+          <div style="display: flex; justify-content: flex-end;">
+            <button id="ws-verify-btn" type="button" class="btn btn-ok-soft btn-sm tactile mono">Verify SHA-256 Chain</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       6. STRICT-CSP-READY VANILLA JAVASCRIPT (ZERO INLINE HANDLERS)
+       ======================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+
+      /* ---------------- TOAST SYSTEM ---------------- */
+      function showToast(message, variant = 'default') {
+        const stack = $('toast-stack');
+        const toast = document.createElement('div');
+        toast.className = `toast ${variant === 'danger' ? 'danger' : ''}`;
+        const dot = document.createElement('span');
+        dot.className = `pulse-dot ${variant === 'danger' ? 'danger' : ''}`;
+        const text = document.createElement('span');
+        text.textContent = message;
+        toast.appendChild(dot);
+        toast.appendChild(text);
+        stack.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3600);
+      }
+
+      /* ---------------- TACTILE RADIAL CLICK RIPPLE ---------------- */
+      document.addEventListener('pointerdown', (e) => {
+        const target = e.target.closest('.tactile');
+        if (!target || target.disabled) return;
+        const rect = target.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const ripple = document.createElement('span');
+        ripple.className = 'click-ripple';
+        ripple.style.width = `${size}px`;
+        ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        target.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 550);
+      });
+
+      /* ---------------- LIVE PROOF CONSOLE TABS ---------------- */
+      const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+      const tabIndicator = $('tab-indicator');
+      const tabOrder = ['viewer', 'chain', 'upload'];
+
+      function switchConsoleTab(tabKey) {
+        const idx = tabOrder.indexOf(tabKey);
+        if (idx === -1) return;
+        tabIndicator.style.transform = `translateX(${idx * 100}%)`;
+        tabButtons.forEach((btn) => {
+          const active = btn.dataset.tab === tabKey;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        tabOrder.forEach((key) => {
+          $(`panel-${key}`).classList.toggle('active', key === tabKey);
+        });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchConsoleTab(btn.dataset.tab));
+      });
+
+      /* ---------------- TAB 1: WATERMARKED VIEWER ---------------- */
+      const personas = [
+        { email: 'elena.vance@sequoia.vc', session: 'SES-9F4C' },
+        { email: 'arjun.mehta@legalops.in', session: 'SES-2A8E' },
+        { email: 'marcus.chen@sec-audit.io', session: 'SES-7D1B' },
+      ];
+      let personaIdx = 0;
+      let isZoomed = false;
+
+      function getISTTime() {
+        try {
+          return new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          }).format(new Date()) + ' IST';
+        } catch (_) {
+          return new Date().toTimeString().slice(0, 8) + ' IST';
+        }
+      }
+
+      function renderWatermark() {
+        const p = personas[personaIdx];
+        const ts = getISTTime();
+        const layer = $('watermark-layer');
+        layer.innerHTML = '';
+        for (let i = 0; i < 6; i++) {
+          const stamp = document.createElement('div');
+          stamp.className = 'watermark-stamp';
+          stamp.textContent = `${p.email}\n${ts} · ${p.session}`;
+          layer.appendChild(stamp);
+        }
+      }
+
+      $('switch-viewer-btn').addEventListener('click', () => {
+        personaIdx = (personaIdx + 1) % personas.length;
+        renderWatermark();
+        showToast(`Watermark bound to ${personas[personaIdx].email}`);
+      });
+
+      $('zoom-toggle-btn').addEventListener('click', () => {
+        isZoomed = !isZoomed;
+        $('pdf-sheet').classList.toggle('zoomed', isZoomed);
+        $('zoom-toggle-btn').textContent = isZoomed ? '110%' : '100%';
+      });
+
+      renderWatermark();
+      setInterval(renderWatermark, 1000);
+
+      /* ---------------- TAB 2: SHA-256 HASH CHAIN ---------------- */
+      let isTampered = false;
+      const baseBlocks = [
+        { id: '#0041', action: 'UPLOAD', payload: 'Q4_Board_Security_Brief.pdf (1.4 MB)', prev: '00000000...0000', curr: '8a4f9c12...e7b1' },
+        { id: '#0042', action: 'VIEW', payload: 'elena.vance@sequoia.vc · Canvas OK', prev: '8a4f9c12...e7b1', curr: '3d91b40f...92a4' },
+        { id: '#0043', action: 'VERIFY', payload: 'Ledger integrity sweep · 3/3 valid', prev: '3d91b40f...92a4', curr: 'c7e2081a...4f09' },
+      ];
+
+      function updateLedgerBadges() {
+        const navBadge = $('nav-ledger-badge');
+        const navDot = $('nav-ledger-dot');
+        const navText = $('nav-ledger-text');
+        const chainPill = $('chain-status-pill');
+
+        navBadge.classList.toggle('tampered', isTampered);
+        navDot.classList.toggle('danger', isTampered);
+        navText.textContent = isTampered ? 'SHA-256 LEDGER: TAMPER DETECTED' : 'SHA-256 LEDGER: INTACT';
+
+        chainPill.classList.toggle('tampered', isTampered);
+        chainPill.textContent = isTampered ? 'TAMPER DETECTED · HASH MISMATCH' : 'CHAIN VERIFIED · 3 BLOCKS';
+        $('tamper-toggle-btn').textContent = isTampered ? 'Restore Chain' : 'Simulate Tamper';
+      }
+
+      function renderChain() {
+        const list = $('chain-list');
+        list.innerHTML = '';
+        baseBlocks.forEach((b, idx) => {
+          const blockEl = document.createElement('div');
+          const mutated = isTampered && idx === 1;
+          const brokenLink = isTampered && idx === 2;
+          blockEl.className = `chain-block ${mutated || brokenLink ? 'tampered-block' : ''}`;
+          blockEl.dataset.blockIdx = String(idx);
+
+          const payloadText = mutated ? 'elena.vance@sequoia.vc · [MODIFIED_PAYLOAD]' : b.payload;
+          const currHash = mutated ? 'ff9900ee...DEAD' : b.curr;
+
+          blockEl.innerHTML = `
+            <div class="block-top mono">
+              <span class="block-id">${b.id} · ${b.action}</span>
+              <span style="color: ${mutated || brokenLink ? 'var(--danger)' : 'var(--ok)'};">${mutated ? 'MUTATED' : brokenLink ? 'LINK BROKEN' : 'SEALED'}</span>
+            </div>
+            <div class="block-payload">${payloadText}</div>
+            <div class="block-hashes mono">
+              <span>prev: <span class="${brokenLink ? 'hash-mismatch' : ''}">${b.prev}</span></span>
+              <span>curr: <span class="${mutated ? 'hash-mismatch' : ''}">${currHash}</span></span>
+            </div>
+          `;
+          list.appendChild(blockEl);
+        });
+        updateLedgerBadges();
+      }
+
+      function runChainVerification() {
+        const btn = $('verify-chain-btn');
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span><span>Verifying...</span>';
+
+        const blocks = Array.from(document.querySelectorAll('.chain-block'));
+        blocks.forEach((el, i) => {
+          setTimeout(() => {
+            if (!isTampered) {
+              el.classList.add('verified-flash');
+              setTimeout(() => el.classList.remove('verified-flash'), 650);
+            }
+          }, i * 240);
+        });
+
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = orig;
+          if (isTampered) {
+            showToast('Verification failed: Hash mismatch at Block #0042 → #0043', 'danger');
+          } else {
+            showToast('SHA-256 ledger verified: 3/3 blocks intact');
+          }
+        }, 850);
+      }
+
+      $('verify-chain-btn').addEventListener('click', runChainVerification);
+      $('tamper-toggle-btn').addEventListener('click', () => {
+        isTampered = !isTampered;
+        renderChain();
+        if (isTampered) {
+          showToast('Tamper simulated on Block #0042 — hash link broken!', 'danger');
+        } else {
+          showToast('Cryptographic ledger restored to intact state');
+        }
+      });
+
+      renderChain();
+
+      /* ---------------- TAB 3: SEAL & UPLOAD ---------------- */
+      let uploading = false;
+
+      function generateMockSha256() {
+        const hex = '0123456789abcdef';
+        let out = '';
+        for (let i = 0; i < 64; i++) {
+          out += hex[Math.floor(Math.random() * 16)];
+        }
+        return out;
+      }
+
+      function runSealUpload(filename = 'Investor_DataRoom_2026.pdf') {
+        if (uploading) return;
+        uploading = true;
+        const steps = [
+          { el: $('pipe-1'), st: $('pipe-1-st') },
+          { el: $('pipe-2'), st: $('pipe-2-st') },
+          { el: $('pipe-3'), st: $('pipe-3-st') },
+        ];
+        const digestBox = $('digest-box');
+        digestBox.classList.remove('visible');
+        steps.forEach((s) => {
+          s.el.classList.remove('active', 'done');
+          s.st.textContent = 'QUEUED';
+        });
+
+        steps[0].el.classList.add('active');
+        steps[0].st.textContent = 'RUNNING...';
+
+        setTimeout(() => {
+          steps[0].el.classList.replace('active', 'done');
+          steps[0].st.textContent = 'DONE';
+          steps[1].el.classList.add('active');
+          steps[1].st.textContent = 'RUNNING...';
+        }, 450);
+
+        setTimeout(() => {
+          steps[1].el.classList.replace('active', 'done');
+          steps[1].st.textContent = 'DONE';
+          steps[2].el.classList.add('active');
+          steps[2].st.textContent = 'RUNNING...';
+        }, 900);
+
+        setTimeout(() => {
+          steps[2].el.classList.replace('active', 'done');
+          steps[2].st.textContent = 'COMMITTED';
+          const hash = generateMockSha256();
+          digestBox.textContent = `SEALED (${filename}) · SHA-256: ${hash}`;
+          digestBox.classList.add('visible');
+          uploading = false;
+          showToast(`Document sealed & committed to Neon Postgres`);
+        }, 1400);
+      }
+
+      const dropzone = $('upload-dropzone');
+      dropzone.addEventListener('click', () => runSealUpload());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          runSealUpload();
+        }
+      });
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        const file = e.dataTransfer?.files?.[0];
+        runSealUpload(file ? file.name : 'Dropped_Confidential.pdf');
+      });
+
+      /* ---------------- HERO & NAV SHORTCUTS ---------------- */
+      $('nav-verify-btn').addEventListener('click', () => {
+        switchConsoleTab('chain');
+        $('live-proof').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(runChainVerification, 320);
+      });
+
+      $('hero-inspect-btn').addEventListener('click', () => {
+        const consoleEl = $('live-proof');
+        consoleEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        consoleEl.classList.add('highlight-ring');
+        setTimeout(() => consoleEl.classList.remove('highlight-ring'), 1200);
+      });
+
+      /* ---------------- MODAL: VAULT ACCESS & WORKSPACE PREVIEW ---------------- */
+      const modal = $('vault-modal');
+      const wsDocs = [
+        { id: 1, name: 'Q4_Board_Security_Brief.pdf', views: '14 views', active: true },
+        { id: 2, name: 'Series_A_Term_Sheet_Final.pdf', views: '6 views', active: true },
+        { id: 3, name: 'SOC2_TypeII_Evidence_Pack.pdf', views: '3 views', active: false },
+      ];
+
+      function renderWorkspaceDocs() {
+        const container = $('workspace-list');
+        container.innerHTML = '';
+        wsDocs.forEach((doc) => {
+          const row = document.createElement('div');
+          row.className = 'ws-row';
+
+          const meta = document.createElement('div');
+          meta.className = 'ws-meta';
+          meta.innerHTML = `<div class="ws-name">${doc.name}</div><div class="ws-sub mono">${doc.views} · Watermarked Canvas</div>`;
+
+          const right = document.createElement('div');
+          right.style.display = 'flex';
+          right.style.alignItems = 'center';
+          right.style.gap = '8px';
+
+          const tag = document.createElement('span');
+          tag.className = `status-tag mono ${doc.active ? 'active' : 'revoked'}`;
+          tag.textContent = doc.active ? 'ACTIVE' : 'REVOKED';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn btn-sm tactile ${doc.active ? 'btn-danger-soft' : 'btn-ghost'}`;
+          btn.textContent = doc.active ? 'Revoke' : 'Restore';
+          btn.addEventListener('click', () => {
+            doc.active = !doc.active;
+            renderWorkspaceDocs();
+            showToast(doc.active ? `Restored access to ${doc.name}` : `Revoked all active sessions for ${doc.name}`, doc.active ? 'default' : 'danger');
+          });
+
+          right.appendChild(tag);
+          right.appendChild(btn);
+          row.appendChild(meta);
+          row.appendChild(right);
+          container.appendChild(row);
+        });
+      }
+
+      function switchModalTab(tab) {
+        const isSignIn = tab === 'signin';
+        $('mtab-signin').classList.toggle('active', isSignIn);
+        $('mtab-workspace').classList.toggle('active', !isSignIn);
+        $('mtab-signin').setAttribute('aria-selected', String(isSignIn));
+        $('mtab-workspace').setAttribute('aria-selected', String(!isSignIn));
+        $('mpanel-signin').style.display = isSignIn ? 'block' : 'none';
+        $('mpanel-workspace').style.display = isSignIn ? 'none' : 'block';
+      }
+
+      function openModal(defaultTab = 'signin') {
+        switchModalTab(defaultTab);
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        modal.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      $('nav-open-vault-btn').addEventListener('click', () => openModal('signin'));
+      $('hero-launch-btn').addEventListener('click', () => openModal('workspace'));
+      $('modal-close-btn').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+      });
+
+      $('mtab-signin').addEventListener('click', () => switchModalTab('signin'));
+      $('mtab-workspace').addEventListener('click', () => switchModalTab('workspace'));
+      $('ws-verify-btn').addEventListener('click', () => {
+        closeModal();
+        switchConsoleTab('chain');
+        $('live-proof').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(runChainVerification, 280);
+      });
+
+      /* Login Form Validation & Loading State */
+      $('vault-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = $('login-email').value.trim();
+        const pass = $('login-password').value;
+        const err = $('login-error');
+        const btn = $('login-submit-btn');
+
+        err.classList.remove('visible');
+        if (!email || !email.includes('@') || pass.length < 6) {
+          err.textContent = 'ERR // Enter a valid work email and a passphrase (min 6 chars).';
+          err.classList.add('visible');
+          return;
+        }
+
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span><span>Verifying Session...</span>';
+
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+          showToast('Authenticated — entering Vault Workspace');
+          switchModalTab('workspace');
+        }, 700);
+      });
+
+      renderWorkspaceDocs();
+    })();
+  </script>
+</body>
+</html>
