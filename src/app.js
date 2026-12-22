@@ -44,11 +44,10 @@ app.get("/health", async (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/documents", documentRoutes);
 app.use("/api/audit", auditRoutes);
-
-app.use(
-  "/vendor/pdfjs",
-  express.static(path.join(__dirname, "..", "public", "vendor", "pdfjs"))
+app.use("/vendor/pdfjs",express.static(path.join(__dirname, "..", "public", "vendor", "pdfjs"))
 );
 
 // Serve single-origin frontend assets; never exposes uploaded files (stored in Postgres BYTEA)
