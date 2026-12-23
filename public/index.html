@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TrustVault — Zero-Trust Document Custody &amp; Audit Ledger</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=2.1" />
     <script src="/vendor/pdfjs/pdf.min.js" defer></script>
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=2.1" defer></script>
   </head>
-  <body>
+  <body class="is-booting">
     <div class="ambient-bg" aria-hidden="true"></div>
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
@@ -27,7 +27,7 @@
               </svg>
             </span>
             <span class="brand-name">TrustVault</span>
-            <span class="brand-tag mono">v2.0 // ZERO-TRUST</span>
+            <span class="brand-tag mono">v2.1 // ZERO-TRUST</span>
           </a>
 
           <nav class="nav-links" aria-label="Overview">
@@ -37,10 +37,10 @@
           </nav>
 
           <div class="topbar-actions">
-            <button type="button" class="btn btn-ghost ripple-btn" data-open-auth="login">
+            <button type="button" class="btn btn-ghost" data-open-auth="login">
               Log In
             </button>
-            <button type="button" class="btn btn-primary ripple-btn" data-open-auth="signup">
+            <button type="button" class="btn btn-primary" data-open-auth="signup">
               Create Account
             </button>
           </div>
@@ -48,7 +48,7 @@
       </header>
 
       <main id="top">
-        <!-- Hero + Interactive Live Security Proof -->
+        <!-- Hero + Interactive Security Proof -->
         <section class="hero" id="proof">
           <div class="container hero-grid">
             <div class="hero-copy">
@@ -66,10 +66,10 @@
               </p>
 
               <div class="hero-cta-row">
-                <button type="button" class="btn btn-primary btn-lg ripple-btn" data-open-auth="signup">
+                <button type="button" class="btn btn-primary btn-lg" data-open-auth="signup">
                   Launch Your Vault
                 </button>
-                <button type="button" class="btn btn-secondary btn-lg ripple-btn" id="jump-verify-btn">
+                <button type="button" class="btn btn-secondary btn-lg" id="jump-verify-btn">
                   Run Live Integrity Check
                 </button>
               </div>
@@ -84,8 +84,8 @@
                   <span class="metric-label">Trigger-locked audit chain</span>
                 </li>
                 <li>
-                  <span class="metric-value mono">11 / 11</span>
-                  <span class="metric-label">Automated security tests</span>
+                  <span class="metric-value mono">G1 – G5</span>
+                  <span class="metric-label">Verified security test suite</span>
                 </li>
               </ul>
             </div>
@@ -163,10 +163,10 @@
                     Serialized via <code>pg_advisory_xact_lock</code> and protected by <code>trg_audit_logs_immutable</code>. Tamper with any row to watch verification catch it.
                   </p>
                   <div class="chain-actions">
-                    <button type="button" class="btn btn-primary btn-sm ripple-btn" id="demo-verify-chain-btn">
+                    <button type="button" class="btn btn-primary btn-sm" id="demo-verify-chain-btn">
                       Verify Chain
                     </button>
-                    <button type="button" class="btn btn-danger-outline btn-sm ripple-btn" id="demo-tamper-chain-btn">
+                    <button type="button" class="btn btn-danger-outline btn-sm" id="demo-tamper-chain-btn">
                       Simulate Tamper
                     </button>
                   </div>
@@ -237,7 +237,7 @@
                   <div class="seal-receipt mono" id="demo-seal-receipt">
                     Ready — test a local file or run the sample pipeline below.
                   </div>
-                  <button type="button" class="btn btn-secondary btn-sm ripple-btn" id="demo-sample-seal-btn">
+                  <button type="button" class="btn btn-secondary btn-sm" id="demo-sample-seal-btn">
                     Run Sample Seal (Merger_Memo.pdf)
                   </button>
                 </div>
@@ -363,7 +363,7 @@
               <span>Password</span>
               <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
             </label>
-            <button type="submit" class="btn btn-primary btn-lg ripple-btn">
+            <button type="submit" class="btn btn-primary btn-lg">
               Unlock Vault
             </button>
           </form>
@@ -381,7 +381,7 @@
               <span>Password (min 8 characters)</span>
               <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Create a strong passphrase" required />
             </label>
-            <button type="submit" class="btn btn-primary btn-lg ripple-btn">
+            <button type="submit" class="btn btn-primary btn-lg">
               Create Secure Account
             </button>
           </form>
@@ -415,7 +415,7 @@
               <span id="current-user-email" class="muted mono"></span>
             </div>
             <span id="current-user-role" class="pill mono"></span>
-            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Log Out</button>
+            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Log Out</button>
           </div>
         </div>
       </header>
@@ -442,15 +442,15 @@
 
         <!-- Workspace Navigation -->
         <nav class="nav-tabs" aria-label="Workspace sections">
-          <button id="nav-mine" type="button" class="nav-tab is-active ripple-btn">
+          <button id="nav-mine" type="button" class="nav-tab is-active">
             <span>My Documents</span>
             <span id="badge-mine" class="count-badge mono">0</span>
           </button>
-          <button id="nav-shared" type="button" class="nav-tab ripple-btn">
+          <button id="nav-shared" type="button" class="nav-tab">
             <span>Shared With Me</span>
             <span id="badge-shared" class="count-badge mono">0</span>
           </button>
-          <button id="nav-audit" type="button" class="nav-tab ripple-btn">
+          <button id="nav-audit" type="button" class="nav-tab">
             <span>Audit Trail &amp; Chain Integrity</span>
           </button>
         </nav>
@@ -468,9 +468,9 @@
               <span class="badge badge-ok mono">XSS-BLOCKED ALLOWLIST</span>
             </div>
 
-            <form id="upload-form" class="upload-layout">
+            <form id="upload-form" class="upload-layout" novalidate>
               <label id="file-dropzone" class="dropzone dropzone-inline" for="upload-file">
-                <input id="upload-file" type="file" class="sr-only" required />
+                <input id="upload-file" type="file" class="sr-only" />
                 <div class="dropzone-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -489,7 +489,7 @@
                   <span>Document Title (optional)</span>
                   <input id="upload-title" type="text" maxlength="150" placeholder="e.g., Q4 Acquisition Term Sheet" />
                 </label>
-                <button id="upload-btn" type="submit" class="btn btn-primary ripple-btn">
+                <button id="upload-btn" type="submit" class="btn btn-primary">
                   Seal &amp; Upload Privately
                 </button>
               </div>
@@ -521,7 +521,7 @@
                   Every inline view and download re-checks live <code>document_shares</code> rows inside PostgreSQL. Revoked links fail immediately with <code>403</code>.
                 </p>
               </div>
-              <button id="refresh-shared-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Refresh</button>
+              <button id="refresh-shared-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
             </div>
             <div id="shared-list" class="doc-list"></div>
           </div>
@@ -538,8 +538,8 @@
                 </p>
               </div>
               <div class="btn-row">
-                <button id="verify-chain-btn" type="button" class="btn btn-primary ripple-btn">Verify SHA-256 Chain</button>
-                <button id="refresh-audit-btn" type="button" class="btn btn-ghost ripple-btn">Refresh Logs</button>
+                <button id="verify-chain-btn" type="button" class="btn btn-primary">Verify SHA-256 Chain</button>
+                <button id="refresh-audit-btn" type="button" class="btn btn-ghost">Refresh Logs</button>
               </div>
             </div>
 
@@ -587,8 +587,8 @@
             <p id="viewer-meta" class="muted mono"></p>
           </div>
           <div class="btn-row">
-            <button id="viewer-download-btn" type="button" class="btn btn-primary btn-sm ripple-btn hidden">Download</button>
-            <button id="viewer-close-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Close</button>
+            <button id="viewer-download-btn" type="button" class="btn btn-primary btn-sm hidden">Download</button>
+            <button id="viewer-close-btn" type="button" class="btn btn-ghost btn-sm">Close</button>
           </div>
         </div>
         <div id="viewer-body" class="viewer-body"></div>
@@ -613,7 +613,7 @@
             <option value="view">View Only</option>
             <option value="download">View &amp; Download</option>
           </select>
-          <button type="submit" class="btn btn-primary ripple-btn">Grant / Update</button>
+          <button type="submit" class="btn btn-primary">Grant / Update</button>
         </form>
 
         <div class="divider"></div>
@@ -631,13 +631,13 @@
             <h3>Document Audit History</h3>
             <p id="doc-audit-title" class="muted mono"></p>
           </div>
-          <button id="doc-audit-close-btn" type="button" class="btn btn-ghost btn-sm ripple-btn">Close</button>
+          <button id="doc-audit-close-btn" type="button" class="btn btn-ghost btn-sm">Close</button>
         </div>
         <div id="doc-audit-body" class="table-wrap"></div>
       </div>
     </div>
 
-    <!-- Modal: Custom Delete Confirmation (replaces raw window.confirm) -->
+    <!-- Modal: Delete Confirmation -->
     <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div class="modal-card modal-confirm">
         <div class="modal-header">
@@ -648,13 +648,10 @@
         </div>
         <p id="confirm-message" class="panel-hint"></p>
         <div class="modal-actions">
-          <button id="confirm-cancel-btn" type="button" class="btn btn-ghost ripple-btn">Cancel</button>
-          <button id="confirm-ok-btn" type="button" class="btn btn-danger ripple-btn">Confirm Delete</button>
+          <button id="confirm-cancel-btn" type="button" class="btn btn-ghost">Cancel</button>
+          <button id="confirm-ok-btn" type="button" class="btn btn-danger">Confirm Delete</button>
         </div>
       </div>
     </div>
   </body>
-  <link rel="stylesheet" href="/styles.css?v=2" />
-<script src="/vendor/pdfjs/pdf.min.js" defer></script>
-<script src="/app.js?v=2" defer></script>
 </html>

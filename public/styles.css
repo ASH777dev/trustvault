@@ -4,7 +4,7 @@
   --surface-elevated: #121c2e;
   --surface-inset: #090f1a;
   --border: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.3);
+  --border-strong: rgba(148, 163, 184, 0.32);
   --text: #f1f5f9;
   --muted: #94a3b8;
   --silver: #cbd5e1;
@@ -21,7 +21,6 @@
   --radius-md: 12px;
   --radius-lg: 18px;
   --shadow-card: 0 20px 50px rgba(2, 6, 23, 0.55);
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, monospace;
 }
@@ -50,6 +49,16 @@ body {
   color: var(--text);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+#auth-view,
+#app-view {
+  transition: opacity 140ms ease;
+}
+
+body.is-booting #auth-view,
+body.is-booting #app-view {
+  opacity: 0;
 }
 
 .mono {
@@ -92,8 +101,8 @@ code {
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(60rem 36rem at 12% -5%, rgba(56, 189, 248, 0.14), transparent 60%),
-    radial-gradient(50rem 32rem at 88% 8%, rgba(16, 185, 129, 0.08), transparent 58%),
+    radial-gradient(60rem 36rem at 12% -5%, rgba(56, 189, 248, 0.13), transparent 60%),
+    radial-gradient(50rem 32rem at 88% 8%, rgba(16, 185, 129, 0.07), transparent 58%),
     linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
     linear-gradient(180deg, #070b12 0%, #090f1a 100%);
@@ -111,7 +120,7 @@ code {
   top: 0;
   z-index: 30;
   backdrop-filter: blur(14px);
-  background: rgba(7, 11, 18, 0.82);
+  background: rgba(7, 11, 18, 0.84);
   border-bottom: 1px solid var(--border);
 }
 
@@ -168,7 +177,7 @@ code {
   color: var(--muted);
   text-decoration: none;
   font-size: 0.9rem;
-  transition: color 180ms ease;
+  transition: color 150ms ease;
 }
 
 .nav-links a:hover,
@@ -192,36 +201,36 @@ code {
   font-size: 0.84rem;
 }
 
-/* Buttons & Tactile Click Ripple */
+/* Crisp Tactile Buttons (Zero Ripple Artifacts) */
 .btn {
-  position: relative;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.6rem 1.05rem;
+  padding: 0.58rem 1.02rem;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font: inherit;
   font-size: 0.86rem;
   font-weight: 600;
+  line-height: 1.25;
   text-decoration: none;
   cursor: pointer;
   user-select: none;
-  transition: transform 140ms var(--ease-spring), background-color 180ms ease, border-color 180ms ease, filter 180ms ease, opacity 180ms ease;
-}
-
-.btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    transform 80ms ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.58;
   cursor: not-allowed;
 }
 
@@ -229,6 +238,8 @@ code {
 .tab-btn:focus-visible,
 .nav-tab:focus-visible,
 .filter-chip:focus-visible,
+.icon-close:focus-visible,
+.hash-chip:focus-visible,
 .dropzone:focus-visible,
 .vault-select:focus-visible,
 input:focus-visible,
@@ -238,23 +249,25 @@ select:focus-visible {
 }
 
 .btn-lg {
-  padding: 0.78rem 1.25rem;
+  padding: 0.76rem 1.25rem;
   font-size: 0.93rem;
 }
 
 .btn-sm {
-  padding: 0.44rem 0.78rem;
+  padding: 0.42rem 0.76rem;
   font-size: 0.8rem;
 }
 
 .btn-primary {
   background: linear-gradient(180deg, #38bdf8, #0284c7);
+  border-color: rgba(125, 211, 252, 0.35);
   color: #04101c;
-  box-shadow: 0 8px 22px rgba(14, 165, 233, 0.25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 6px 18px rgba(14, 165, 233, 0.22);
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: linear-gradient(180deg, #56c8fa, #0ea5e9);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 8px 22px rgba(14, 165, 233, 0.32);
 }
 
 .btn-secondary {
@@ -264,12 +277,12 @@ select:focus-visible {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: rgba(56, 189, 248, 0.5);
-  background: #162237;
+  border-color: rgba(56, 189, 248, 0.55);
+  background: #17243b;
 }
 
 .btn-ghost {
-  background: rgba(11, 17, 30, 0.7);
+  background: rgba(11, 17, 30, 0.75);
   color: var(--silver);
   border-color: var(--border);
 }
@@ -277,7 +290,7 @@ select:focus-visible {
 .btn-ghost:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--border-strong);
-  background: rgba(148, 163, 184, 0.1);
+  background: rgba(148, 163, 184, 0.12);
 }
 
 .btn-danger,
@@ -289,35 +302,19 @@ select:focus-visible {
 
 .btn-danger:hover:not(:disabled),
 .btn-danger-outline:hover:not(:disabled) {
-  background: rgba(244, 63, 94, 0.28);
+  background: rgba(244, 63, 94, 0.26);
   border-color: rgba(244, 63, 94, 0.7);
-}
-
-.ripple-btn::after {
-  content: "";
-  position: absolute;
-  left: var(--rx, 50%);
-  top: var(--ry, 50%);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35);
-  transform: translate(-50%, -50%) scale(0);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ripple-btn.is-rippling::after {
-  animation: vault-ripple 420ms ease-out;
+  color: #ffe4e6;
 }
 
 .btn-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: currentColor;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
   border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+  animation: spin 0.65s linear infinite;
+  flex-shrink: 0;
 }
 
 /* Badges & Pills */
@@ -381,7 +378,7 @@ select:focus-visible {
 
 /* Hero & Landing Proof */
 .hero {
-  padding: 3.75rem 0 3rem;
+  padding: 3.5rem 0 3rem;
 }
 
 .hero-grid {
@@ -472,8 +469,7 @@ select:focus-visible {
   color: var(--muted);
 }
 
-.proof-tabs,
-.auth-tabs {
+.proof-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -482,6 +478,7 @@ select:focus-visible {
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
   padding: 0.3rem;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -499,7 +496,7 @@ select:focus-visible {
   font-size: 0.83rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 140ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .tab-btn:hover {
@@ -672,13 +669,13 @@ select:focus-visible {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-inset);
-  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .ledger-block[data-state="checking"] {
   border-color: var(--accent);
   background: rgba(56, 189, 248, 0.1);
-  transform: translateX(3px);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .ledger-block[data-state="verified"] {
@@ -688,6 +685,7 @@ select:focus-visible {
 .ledger-block[data-state="tampered"] {
   border-color: rgba(244, 63, 94, 0.6);
   background: rgba(244, 63, 94, 0.1);
+  box-shadow: inset 3px 0 0 var(--danger);
 }
 
 .block-head {
@@ -739,7 +737,7 @@ select:focus-visible {
   padding: 1.35rem 1rem;
   text-align: center;
   cursor: pointer;
-  transition: border-color 180ms ease, background-color 180ms ease, transform 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .dropzone-inline {
@@ -753,7 +751,7 @@ select:focus-visible {
 .dropzone:hover,
 .dropzone.dragover {
   border-color: var(--accent);
-  background: rgba(56, 189, 248, 0.12);
+  background: rgba(56, 189, 248, 0.11);
 }
 
 .dropzone.has-file {
@@ -832,11 +830,11 @@ select:focus-visible {
   background: linear-gradient(90deg, var(--accent), var(--ok));
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 280ms ease;
+  transition: transform 240ms ease;
 }
 
 .stage-fill-indeterminate {
-  width: 45%;
+  width: 40%;
   transform: none;
   animation: slideProgress 1.1s infinite ease-in-out;
 }
@@ -941,11 +939,10 @@ select:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 1.2rem;
-  transition: transform 180ms ease, border-color 180ms ease;
+  transition: border-color 150ms ease;
 }
 
 .bento-card:hover {
-  transform: translateY(-2px);
   border-color: rgba(56, 189, 248, 0.4);
 }
 
@@ -983,7 +980,7 @@ select:focus-visible {
 }
 
 /* ================================================================
-   AUTHENTICATED WORKSPACE STYLES
+   AUTHENTICATED WORKSPACE
    ================================================================ */
 .workspace-main {
   padding: 1.65rem 0 3.5rem;
@@ -1037,12 +1034,10 @@ select:focus-visible {
 }
 
 .nav-tab {
-  position: relative;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.55rem 0.95rem;
+  padding: 0.54rem 0.95rem;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -1051,7 +1046,7 @@ select:focus-visible {
   font-size: 0.87rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 180ms var(--ease-spring);
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .nav-tab:hover {
@@ -1142,6 +1137,16 @@ select {
   padding: 0.62rem 0.8rem;
   font: inherit;
   font-size: 0.9rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  outline: none;
 }
 
 .doc-list {
@@ -1160,13 +1165,12 @@ select {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-inset);
-  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .doc-item:hover {
   border-color: rgba(56, 189, 248, 0.38);
-  background: rgba(18, 28, 46, 0.78);
-  transform: translateX(2px);
+  background: rgba(18, 28, 46, 0.72);
 }
 
 .doc-info {
@@ -1203,10 +1207,12 @@ select {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .hash-chip:hover {
   border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.16);
 }
 
 .empty-state {
@@ -1235,7 +1241,7 @@ select {
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .filter-chip:hover {
@@ -1360,11 +1366,13 @@ select {
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
 .icon-close:hover {
   color: var(--text);
   border-color: var(--border-strong);
+  background: rgba(148, 163, 184, 0.08);
 }
 
 .modal-actions {
@@ -1534,11 +1542,6 @@ select {
 .toast-error {
   border-color: rgba(244, 63, 94, 0.6);
   color: #fecdd3;
-}
-
-@keyframes vault-ripple {
-  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.7; }
-  100% { transform: translate(-50%, -50%) scale(16); opacity: 0; }
 }
 
 @keyframes spin {
